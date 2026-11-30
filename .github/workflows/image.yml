@@ -105,11 +105,13 @@ jobs:
           cases=$(count admin:admin dossiq/case)
           sanne=$(count 'sanne.verhoeven:KVK-demo-2026!' dossiq/case)
           leads=$(count admin:admin pipelinq/lead || echo 0)
-          echo "Case types: $case_types, cases: $cases (Sanne reads $sanne), leads: $leads" | tee -a "$GITHUB_STEP_SUMMARY"
+          clients=$(count 'sanne.verhoeven:KVK-demo-2026!' pipelinq/client || echo 0)
+          echo "Case types: $case_types, cases: $cases (Sanne reads $sanne), leads: $leads, Pipelinq clients Sanne reads: $clients" | tee -a "$GITHUB_STEP_SUMMARY"
           docker compose exec -T -u www-data nextcloud php occ dossiq:package:install --list | tee -a "$GITHUB_STEP_SUMMARY"
           test "${case_types:-0}" -ge 5
           test "${cases:-0}" -ge 10
           test "${sanne:-0}" -ge 1
+          test "${clients:-0}" -ge 1
 
       - name: The demo registers KVK and BRP answer, and Dossiq and Pipelinq find their rows
         run: |

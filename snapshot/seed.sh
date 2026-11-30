@@ -61,6 +61,17 @@ occ dossiq:package:install bezwaar-beroep handelsregister-inschrijving handelsre
 OC_PASS="$password" occ openregister:example-set:install kvk --check --password-from-env
 OC_PASS="$password" occ openregister:example-set:install kvk --password-from-env --daily
 
+# The set names the CRM groups in Pipelinq's app config: the KCC works the CRM,
+# every colleague reads its parties and contact moments. Pipelinq's background
+# job writes them into the register access; run it now so the snapshot has them.
+job=$(occ background-job:list --class='OCA\Pipelinq\BackgroundJob\SyncRegisterAccessJob' --output=json \
+    | php -r '$jobs = json_decode(stream_get_contents(STDIN), true); echo $jobs[0]["id"] ?? "";')
+if [ -n "$job" ]; then
+    occ background-job:execute "$job" --force-execute
+else
+    echo "Pipelinq's register access job is not registered; cron applies the CRM groups on the first start." >&2
+fi
+
 # Start pages. Every colleague gets the working day page; the team lead gets the
 # team page once the launchpad release in use ships it.
 occ launchpad:template:install mijn-werkdag --default

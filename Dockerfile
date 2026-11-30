@@ -25,7 +25,7 @@ FROM --platform=$BUILDPLATFORM nextcloud:${NEXTCLOUD_VERSION} AS build
 
 ARG OPENREGISTER_REF=ca9d8d15e2fb54619ac162009de507f1d165f775
 ARG DOSSIQ_REF=2a79ddda0b8bac1978fea044a127420fb5fa565a
-ARG PIPELINQ_REF=4caaed7f9bb40762cc081a6c2eceda2af6468535
+ARG PIPELINQ_REF=3b0d65e873ffb649dcd54bb54689533e1fbb3dd4
 
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
