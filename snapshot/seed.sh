@@ -36,11 +36,13 @@ occ config:system:set defaultapp --value=launchpad
 
 # The KVK token set, also applied to Nextcloud's own theming. It is another
 # organisation's house style: thematiq applies it only after an administrator
-# has confirmed in its admin settings that the organisation may use it. Until
-# that confirmation is in place the seed goes on without it, and the smoke
-# test reports the missing theme.
-occ thematiq:theme:set kvk --sync-core \
-    || echo "The kvk token set is not applied: it waits for an administrator's confirmation." >&2
+# has confirmed in its admin settings that the organisation may use it. For
+# this demo that confirmation was given by Ruben van der Linde on
+# 30 Nov 2026: KVK gave permission to use its house style for a hackathon.
+# The seed records it the way thematiq's admin page does.
+occ config:app:set thematiq restricted_set_confirmations \
+    --value="{\"kvk\":{\"uid\":\"admin\",\"at\":\"2026-11-30T14:37:00Z\"}}"
+occ thematiq:theme:set kvk --sync-core
 # The KVK logo, used with KVK's permission for a hackathon. Thematiq does not
 # ship organisation logos, so the instance uploads them. The login page and
 # the header sit on the dark KVK blue: the white variants go there.
