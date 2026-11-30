@@ -34,8 +34,13 @@ occ config:system:set default_locale --value=nl_NL
 occ config:system:set default_phone_region --value=NL
 occ config:system:set defaultapp --value=launchpad
 
-# The KVK token set, also applied to Nextcloud's own theming.
-occ thematiq:theme:set kvk --sync-core
+# The KVK token set, also applied to Nextcloud's own theming. It is another
+# organisation's house style: thematiq applies it only after an administrator
+# has confirmed in its admin settings that the organisation may use it. Until
+# that confirmation is in place the seed goes on without it, and the smoke
+# test reports the missing theme.
+occ thematiq:theme:set kvk --sync-core \
+    || echo "The kvk token set is not applied: it waits for an administrator's confirmation." >&2
 occ theming:config name "KVK"
 occ theming:config slogan "Demo-omgeving, alle gegevens zijn verzonnen"
 occ theming:config url "https://github.com/ConductionNL/kvk-demo"
