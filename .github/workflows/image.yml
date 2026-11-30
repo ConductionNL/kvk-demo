@@ -1,0 +1,204 @@
+# SPDX-FileCopyrightText: 2026 Conduction B.V.
+# SPDX-License-Identifier: EUPL-1.2
+
+name: Image
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/conductionnl/kvk-demo
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+
+      # The apps pinned to a commit are built from source here. The layer
+      # cache carries that build to the multi-platform push below.
+      - name: Build the apps
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: apps
+          load: true
+          tags: kvk-demo-apps
+          secrets: github_token=${{ secrets.GITHUB_TOKEN }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # Installs the demo once, natively. The SQL dump and the data directory it
+      # writes are independent of the CPU architecture, so both platforms below
+      # are built from this one snapshot.
+      - name: Snapshot
+        run: snapshot/build.sh
+
+      - name: Build the database image for the smoke test
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: db
+          load: true
+          tags: ${{ env.IMAGE }}-db:latest
+      - name: Build the Nextcloud image for the smoke test
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: nextcloud
+          load: true
+          tags: ${{ env.IMAGE }}:latest
+          secrets: github_token=${{ secrets.GITHUB_TOKEN }}
+          cache-from: type=gha
+
+      - name: Start the demo
+        run: |
+          start=$(date +%s)
+          docker compose up -d --pull missing --wait --wait-timeout 180 db redis nextcloud
+          echo "Nextcloud healthy after $(( $(date +%s) - start )) s" >> "$GITHUB_STEP_SUMMARY"
+          docker compose up -d --pull missing --wait --wait-timeout 420 keycloak
+          echo "Keycloak healthy after $(( $(date +%s) - start )) s" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Theme, apps and staff accounts are in place
+        run: |
+          occ() { docker compose exec -T -u www-data nextcloud php occ "$@"; }
+          for app in thematiq launchpad user_oidc openregister dossiq pipelinq; do
+              occ app:list --enabled | grep -E "^\s+- $app:"
+          done
+          occ config:system:get default_language | grep -x nl
+          occ config:system:get defaultapp | grep -x launchpad
+          occ user:info sanne.verhoeven
+          occ user:info ruud.hofstede
+          curl -fs --retry 3 --retry-all-errors --retry-delay 2 http://localhost:8080/login | grep -q KVK
+          # The login page takes the logo from the theming stylesheet, not from its HTML.
+          # The logo URL answers 404 until a logo is uploaded.
+          curl -fs --retry 3 --retry-all-errors --retry-delay 2 http://localhost:8080/login | grep -q 'apps/theming/theme'
+          curl -fs --retry 3 --retry-all-errors --retry-delay 2 http://localhost:8080/index.php/apps/theming/image/logo \
+              | grep -q '<svg'
+          curl -fs --retry 3 --retry-all-errors --retry-delay 2 http://localhost:8080/index.php/apps/theming/image/logoheader \
+              | grep -q '<svg'
+          curl -fs --retry 3 --retry-all-errors --retry-delay 2 -u 'sanne.verhoeven:KVK-demo-2026!' -H 'OCS-APIRequest: true' \
+              http://localhost:8080/ocs/v2.php/cloud/user > /dev/null
+
+      - name: Keycloak is the OpenID Connect provider
+        run: |
+          docker compose exec -T -u www-data nextcloud php occ user_oidc:provider | grep -q Keycloak
+          curl -fs --retry 3 --retry-all-errors --retry-delay 2 http://localhost:8082/realms/kvk/.well-known/openid-configuration \
+              | grep -q '"issuer":"http://localhost:8082/realms/kvk"'
+          curl -fs --retry 3 --retry-all-errors --retry-delay 2 http://localhost:8080/login | grep -o 'alternativeLogins" value="[^"]*' \
+              | cut -d'"' -f3 | base64 -d | grep -q 'Inloggen met Keycloak'
+
+      - name: The KvK case types and example cases exist
+        run: |
+          count() {
+              curl -fs --retry 3 --retry-all-errors --retry-delay 2 -u "$1" \
+                  "http://localhost:8080/index.php/apps/openregister/api/objects/$2?_limit=1" \
+                  | grep -o '"total":[0-9]*' | head -n 1 | cut -d: -f2
+          }
+          case_types=$(count admin:admin dossiq/caseType)
+          cases=$(count admin:admin dossiq/case)
+          sanne=$(count 'sanne.verhoeven:KVK-demo-2026!' dossiq/case)
+          leads=$(count admin:admin pipelinq/lead || echo 0)
+          clients=$(count 'sanne.verhoeven:KVK-demo-2026!' pipelinq/client || echo 0)
+          echo "Case types: $case_types, cases: $cases (Sanne reads $sanne), leads: $leads, Pipelinq clients Sanne reads: $clients" | tee -a "$GITHUB_STEP_SUMMARY"
+          docker compose exec -T -u www-data nextcloud php occ dossiq:package:install --list | tee -a "$GITHUB_STEP_SUMMARY"
+          test "${case_types:-0}" -ge 5
+          test "${cases:-0}" -ge 10
+          test "${sanne:-0}" -ge 1
+          test "${clients:-0}" -ge 1
+
+      - name: The demo registers KVK and BRP answer, and Dossiq and Pipelinq find their rows
+        run: |
+          get() {
+              curl -fs --retry 3 --retry-all-errors --retry-delay 2 -u admin:admin -H 'OCS-APIRequest: true' "$@"
+          }
+          total() { grep -o '"total":[0-9]*' | head -n 1 | cut -d: -f2; }
+          kvk=$(get "http://localhost:8080/index.php/apps/openregister/api/objects/kvk/maatschappelijke-activiteit?_limit=1" | total)
+          brp=$(get "http://localhost:8080/index.php/apps/openregister/api/objects/brp/ingeschreven-persoon?_limit=1" | total)
+          groenwerk=$(get "http://localhost:8080/index.php/apps/openregister/api/objects/kvk/maatschappelijke-activiteit?kvkNummer=90733105" | total)
+          fenna=$(get "http://localhost:8080/index.php/apps/openregister/api/objects/brp/ingeschreven-persoon?burgerservicenummer=999997002" | total)
+          echo "Register kvk: $kvk companies, brp: $brp people; 90733105 matches $groenwerk, 999997002 matches $fenna" \
+              | tee -a "$GITHUB_STEP_SUMMARY"
+          test "${kvk:-0}" -ge 1
+          test "${brp:-0}" -ge 1
+          test "${groenwerk:-0}" -eq 1
+          test "${fenna:-0}" -eq 1
+          # Dossiq: the party picker's BSN lookup. Pipelinq: the KVK search of the new request dialog.
+          dossiq=$(get -X POST -d term=999997002 http://localhost:8080/index.php/apps/dossiq/api/people/lookup)
+          echo "Dossiq BSN lookup: $dossiq" | head -c 400 | tee -a "$GITHUB_STEP_SUMMARY"; echo
+          echo "$dossiq" | grep -q '"total":[1-9]'
+          pipelinq=$(get "http://localhost:8080/index.php/apps/pipelinq/api/kvk/search?q=90733105")
+          echo "Pipelinq KVK search: $pipelinq" | head -c 400 | tee -a "$GITHUB_STEP_SUMMARY"; echo
+          echo "$pipelinq" | grep -q 'Groenwerk'
+
+      # Last, so a token set that still waits for an administrator's confirmation
+      # does not hide the result of the checks above.
+      - name: The kvk token set is applied
+        run: docker compose exec -T -u www-data nextcloud php occ config:app:get thematiq token_set | grep -x kvk
+
+      - name: Logs
+        if: failure()
+        run: docker compose logs
+
+      - if: github.event_name != 'pull_request'
+        uses: docker/setup-qemu-action@v3
+      - if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        if: github.event_name != 'pull_request'
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=sha,format=short
+      - id: meta-db
+        if: github.event_name != 'pull_request'
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}-db
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=sha,format=short
+
+      # The arm64 database image restores the dump under QEMU, so its data
+      # directory is written by arm64 PostgreSQL itself.
+      - name: Push the database image
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: db
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta-db.outputs.tags }}
+          labels: ${{ steps.meta-db.outputs.labels }}
+
+      - name: Push the Nextcloud image
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: nextcloud
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          secrets: github_token=${{ secrets.GITHUB_TOKEN }}
+          cache-from: type=gha

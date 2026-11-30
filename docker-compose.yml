@@ -1,0 +1,81 @@
+# SPDX-FileCopyrightText: 2026 Conduction B.V.
+# SPDX-License-Identifier: EUPL-1.2
+#
+# KVK demo: docker compose up -d, then open http://localhost:8080
+# Keycloak runs next to it on http://localhost:8082.
+#
+# The images carry the installed demo, so nothing installs at start. The demo
+# lives in the containers: `docker compose down` throws it away and the next
+# `up` starts clean.
+
+name: kvk-demo
+
+services:
+  db:
+    image: ghcr.io/conductionnl/kvk-demo-db:${KVK_DEMO_TAG:-latest}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "pg_isready", "-q", "-h", "localhost", "-U", "nextcloud", "-d", "nextcloud"]
+      interval: 30s
+      start_period: 60s
+      start_interval: 1s
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  nextcloud:
+    image: ghcr.io/conductionnl/kvk-demo:${KVK_DEMO_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    ports:
+      - "${PORT:-8080}:80"
+    environment:
+      REDIS_HOST: redis
+      NEXTCLOUD_TRUSTED_DOMAINS: ${TRUSTED_DOMAINS:-localhost 127.0.0.1}
+      OVERWRITEPROTOCOL: ${OVERWRITE_PROTOCOL:-}
+      OVERWRITECLIURL: ${OVERWRITE_CLI_URL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin}
+      DEMO_LANGUAGE: ${DEMO_LANGUAGE:-nl}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+      OIDC_DISCOVERY_URI: http://keycloak:8080/realms/kvk/.well-known/openid-configuration
+      OIDC_CLIENT_ID: nextcloud
+      OIDC_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:-kvk-demo-nextcloud-secret}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost/status.php | grep -q '\"installed\":true'"]
+      interval: 30s
+      start_period: 180s
+      start_interval: 1s
+
+  # Keycloak holds the demo users, and Nextcloud logs in through it with OpenID
+  # Connect. Browsers reach it on localhost, Nextcloud on the Docker network:
+  # the backchannel follows the address a request came in on. The realm is
+  # imported at start, from keycloak/kvk-realm.json.
+  keycloak:
+    image: quay.io/keycloak/keycloak:${KEYCLOAK_TAG:-26.8.2}
+    restart: unless-stopped
+    command: ["start-dev", "--import-realm"]
+    ports:
+      - "${KEYCLOAK_PORT:-8082}:8080"
+    environment:
+      KC_HOSTNAME: ${KEYCLOAK_URL:-http://localhost:${KEYCLOAK_PORT:-8082}}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin}
+      JAVA_OPTS_KC_HEAP: -Xms64m -Xmx256m
+      KEYCLOAK_DEMO_PASSWORD: ${DEMO_PASSWORD:-KVK-demo-2026!}
+      KEYCLOAK_NEXTCLOUD_SECRET: ${KEYCLOAK_CLIENT_SECRET:-kvk-demo-nextcloud-secret}
+      NEXTCLOUD_URL: ${NEXTCLOUD_URL:-http://localhost:${PORT:-8080}}
+    volumes:
+      - ./keycloak/kvk-realm.json:/opt/keycloak/data/import/kvk-realm.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/9000 && printf 'GET /health/ready HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 30s
+      start_period: 180s
+      start_interval: 2s

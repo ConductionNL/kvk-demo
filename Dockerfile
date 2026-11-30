@@ -1,0 +1,122 @@
+# SPDX-FileCopyrightText: 2026 Conduction B.V.
+# SPDX-License-Identifier: EUPL-1.2
+#
+# Nextcloud with thematiq, launchpad, OpenRegister, Dossiq and Pipelinq in the
+# KVK house style, installed and seeded at build time so the demo starts in
+# seconds. Run snapshot/build.sh first: it installs the demo once from the
+# `apps` stage and writes the result to snapshot/out.
+#
+#   docker build --target db -t ghcr.io/conductionnl/kvk-demo-db .
+#   docker build -t ghcr.io/conductionnl/kvk-demo .
+#
+# Every app is pinned. A ref that starts with v is a release package; any other
+# ref is a commit, built from source in the `build` stage. That carries a
+# merged change into the demo before the app's next release.
+
+ARG NEXTCLOUD_VERSION=34.0.6-apache
+
+FROM --platform=$BUILDPLATFORM node:22-bookworm-slim AS node
+FROM --platform=$BUILDPLATFORM composer:2 AS composer
+
+# Builds the apps pinned to a commit: PHP and composer from the Nextcloud
+# image's own PHP, Node 22 with npm 11 as the apps' engines ask. What it makes
+# is the same on every CPU, so it runs once, on the platform of the builder.
+FROM --platform=$BUILDPLATFORM nextcloud:${NEXTCLOUD_VERSION} AS build
+
+ARG OPENREGISTER_REF=23b20142e626baa2eb8533a18b3fe27b3bcc9432
+ARG DOSSIQ_REF=cb9ca68b492b6c401d01a09ed36a6cb4b72b8abd
+ARG PIPELINQ_REF=2352c6abe4d4d2cb3c28298d07c74eec785f1190
+
+COPY --from=composer /usr/bin/composer /usr/local/bin/composer
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
+COPY --chmod=0755 image/build-app.sh /build-app.sh
+
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends git unzip patch python3 make g++; \
+    rm -rf /var/lib/apt/lists/*; \
+    ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm; \
+    ln -s /usr/local/lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx; \
+    npm install -g npm@11; \
+    node --version; npm --version; composer --version
+
+ENV COMPOSER_ALLOW_SUPERUSER=1
+# One app at a time: three webpack builds side by side do not fit a CI runner.
+RUN --mount=type=secret,id=github_token /build-app.sh openregister "$OPENREGISTER_REF"
+RUN --mount=type=secret,id=github_token /build-app.sh dossiq "$DOSSIQ_REF"
+RUN --mount=type=secret,id=github_token /build-app.sh pipelinq "$PIPELINQ_REF"
+
+FROM nextcloud:${NEXTCLOUD_VERSION} AS apps
+
+ARG THEMATIQ_VERSION=1.2.55-unstable.20261130122644
+ARG LAUNCHPAD_VERSION=1.1.29-unstable.20261130102838
+ARG USER_OIDC_VERSION=8.13.0
+
+RUN set -eux; \
+    cd /usr/src/nextcloud/custom_apps; \
+    curl -fsSL "https://github.com/ConductionNL/thematiq/releases/download/v${THEMATIQ_VERSION}/thematiq-${THEMATIQ_VERSION}.tar.gz" | tar -xz; \
+    curl -fsSL "https://github.com/ConductionNL/launchpad/releases/download/v${LAUNCHPAD_VERSION}/launchpad-${LAUNCHPAD_VERSION}.tar.gz" | tar -xz; \
+    curl -fsSL "https://github.com/nextcloud-releases/user_oidc/releases/download/v${USER_OIDC_VERSION}/user_oidc-v${USER_OIDC_VERSION}.tar.gz" | tar -xz; \
+    test -f user_oidc/appinfo/info.xml; \
+    test -f thematiq/css/tokens/kvk.css; \
+    test -f launchpad/data/templates/mijn-werkdag.json
+
+COPY --from=build /usr/src/nextcloud/custom_apps/openregister /usr/src/nextcloud/custom_apps/openregister
+COPY --from=build /usr/src/nextcloud/custom_apps/dossiq /usr/src/nextcloud/custom_apps/dossiq
+COPY --from=build /usr/src/nextcloud/custom_apps/pipelinq /usr/src/nextcloud/custom_apps/pipelinq
+
+RUN set -eux; \
+    cd /usr/src/nextcloud/custom_apps; \
+    test -f openregister/lib/Settings/example-sets/kvk.json; \
+    test -f dossiq/lib/Settings/example-sets/kvk.json; \
+    test -f pipelinq/lib/Settings/example-sets/kvk.json; \
+    for package in bezwaar-beroep handelsregister-inschrijving handelsregister-mutaties handelsregister-kwaliteit; do \
+        test -d "dossiq/lib/Settings/packages/$package"; \
+    done; \
+    chown -R www-data:www-data /usr/src/nextcloud/custom_apps; \
+    chown www-data:www-data /usr/src/nextcloud/config /usr/src/nextcloud/data /usr/src/nextcloud/.htaccess; \
+    sed -i 's#/var/www/html#/usr/src/nextcloud#' \
+        /etc/apache2/sites-available/000-default.conf /var/spool/cron/crontabs/www-data; \
+    sed -i 's#<VirtualHost \*:80>#<VirtualHost *:*>#' /etc/apache2/sites-available/000-default.conf
+
+COPY image/apache.conf /etc/apache2/conf-enabled/kvk-demo.conf
+COPY image/kvk-demo.config.php /usr/src/nextcloud/config/
+COPY --chmod=0755 image/entrypoint.sh /kvk-demo-entrypoint.sh
+
+WORKDIR /usr/src/nextcloud
+ENTRYPOINT ["/kvk-demo-entrypoint.sh"]
+CMD ["apache2-foreground"]
+
+LABEL org.opencontainers.image.source="https://github.com/ConductionNL/kvk-demo" \
+      org.opencontainers.image.licenses="EUPL-1.2"
+
+# The database with the demo restored into a data directory outside the
+# image's volume, so a new container starts on it at once. Restoring per
+# architecture keeps the data directory native to each platform.
+FROM postgres:17-alpine AS db
+
+ENV PGDATA=/var/lib/postgresql/seed
+
+COPY snapshot/out/db.sql /tmp/db.sql
+RUN set -eux; \
+    install -d -o postgres -g postgres -m 0700 "$PGDATA"; \
+    gosu postgres initdb --username=nextcloud --auth-local=trust --auth-host=scram-sha-256 >/dev/null; \
+    echo 'host all all all scram-sha-256' >> "$PGDATA/pg_hba.conf"; \
+    gosu postgres pg_ctl -w -o "-c listen_addresses=''" start; \
+    gosu postgres psql -q -v ON_ERROR_STOP=1 -U nextcloud -d postgres -f /tmp/db.sql >/dev/null; \
+    gosu postgres pg_ctl -w -m fast stop; \
+    rm /tmp/db.sql
+
+LABEL org.opencontainers.image.source="https://github.com/ConductionNL/kvk-demo" \
+      org.opencontainers.image.description="Database of the KVK demo environment, with the demo loaded" \
+      org.opencontainers.image.licenses="EUPL-1.2"
+
+FROM apps AS nextcloud
+
+COPY --chown=www-data:www-data snapshot/out/config.php /usr/src/nextcloud/config/config.php
+COPY --chown=www-data:www-data snapshot/out/data/ /usr/src/nextcloud/data/
+COPY --chown=www-data:www-data snapshot/out/.htaccess /usr/src/nextcloud/.htaccess
+RUN rm /usr/src/nextcloud/config/CAN_INSTALL
+
+LABEL org.opencontainers.image.description="Nextcloud demo environment for KVK (mock-up, fictional data), with Dossiq, Pipelinq, OpenRegister, launchpad and thematiq"
