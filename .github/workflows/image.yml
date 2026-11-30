@@ -79,10 +79,13 @@ jobs:
           occ user:info sanne.verhoeven
           occ user:info ruud.hofstede
           curl -fs --retry 3 --retry-all-errors --retry-delay 2 http://localhost:8080/login | grep -q KVK
-          logo=$(curl -fs --retry 3 --retry-all-errors --retry-delay 2 http://localhost:8080/login \
-              | grep -o '/index.php/apps/theming/image/logo[^"'"'"')]*' | head -n 1 | sed 's/&amp;/\&/g')
-          test -n "$logo"
-          curl -fs "http://localhost:8080$logo" | grep -q '<svg'
+          # The login page takes the logo from the theming stylesheet, not from its HTML.
+          # The logo URL answers 404 until a logo is uploaded.
+          curl -fs --retry 3 --retry-all-errors --retry-delay 2 http://localhost:8080/login | grep -q 'apps/theming/theme'
+          curl -fs --retry 3 --retry-all-errors --retry-delay 2 http://localhost:8080/index.php/apps/theming/image/logo \
+              | grep -q '<svg'
+          curl -fs --retry 3 --retry-all-errors --retry-delay 2 http://localhost:8080/index.php/apps/theming/image/logoheader \
+              | grep -q '<svg'
           curl -fs --retry 3 --retry-all-errors --retry-delay 2 -u 'sanne.verhoeven:KVK-demo-2026!' -H 'OCS-APIRequest: true' \
               http://localhost:8080/ocs/v2.php/cloud/user > /dev/null
 
