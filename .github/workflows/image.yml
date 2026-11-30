@@ -74,7 +74,6 @@ jobs:
           for app in thematiq launchpad user_oidc openregister dossiq pipelinq; do
               occ app:list --enabled | grep -E "^\s+- $app:"
           done
-          occ config:app:get thematiq token_set | grep -x kvk
           occ config:system:get default_language | grep -x nl
           occ config:system:get defaultapp | grep -x launchpad
           occ user:info sanne.verhoeven
@@ -111,6 +110,35 @@ jobs:
           test "${case_types:-0}" -ge 5
           test "${cases:-0}" -ge 10
           test "${sanne:-0}" -ge 1
+
+      - name: The demo registers KVK and BRP answer, and Dossiq and Pipelinq find their rows
+        run: |
+          get() {
+              curl -fs --retry 3 --retry-all-errors --retry-delay 2 -u admin:admin -H 'OCS-APIRequest: true' "$@"
+          }
+          total() { grep -o '"total":[0-9]*' | head -n 1 | cut -d: -f2; }
+          kvk=$(get "http://localhost:8080/index.php/apps/openregister/api/objects/kvk/maatschappelijke-activiteit?_limit=1" | total)
+          brp=$(get "http://localhost:8080/index.php/apps/openregister/api/objects/brp/ingeschreven-persoon?_limit=1" | total)
+          groenwerk=$(get "http://localhost:8080/index.php/apps/openregister/api/objects/kvk/maatschappelijke-activiteit?kvkNummer=90733105" | total)
+          fenna=$(get "http://localhost:8080/index.php/apps/openregister/api/objects/brp/ingeschreven-persoon?burgerservicenummer=999997002" | total)
+          echo "Register kvk: $kvk companies, brp: $brp people; 90733105 matches $groenwerk, 999997002 matches $fenna" \
+              | tee -a "$GITHUB_STEP_SUMMARY"
+          test "${kvk:-0}" -ge 1
+          test "${brp:-0}" -ge 1
+          test "${groenwerk:-0}" -eq 1
+          test "${fenna:-0}" -eq 1
+          # Dossiq: the party picker's BSN lookup. Pipelinq: the KVK search of the new request dialog.
+          dossiq=$(get -X POST -d term=999997002 http://localhost:8080/index.php/apps/dossiq/api/people/lookup)
+          echo "Dossiq BSN lookup: $dossiq" | head -c 400 | tee -a "$GITHUB_STEP_SUMMARY"; echo
+          echo "$dossiq" | grep -q '"total":[1-9]'
+          pipelinq=$(get "http://localhost:8080/index.php/apps/pipelinq/api/kvk/search?q=90733105")
+          echo "Pipelinq KVK search: $pipelinq" | head -c 400 | tee -a "$GITHUB_STEP_SUMMARY"; echo
+          echo "$pipelinq" | grep -q 'Groenwerk'
+
+      # Last, so a token set that still waits for an administrator's confirmation
+      # does not hide the result of the checks above.
+      - name: The kvk token set is applied
+        run: docker compose exec -T -u www-data nextcloud php occ config:app:get thematiq token_set | grep -x kvk
 
       - name: Logs
         if: failure()

@@ -81,6 +81,18 @@ Bruijn, die zzp'er wil worden.
 
 De data loopt mee met de kalender: elke dag worden de datums opnieuw berekend ten opzichte van vandaag.
 
+## Demoregisters
+
+De demo heeft twee nepregisters in OpenRegister, met verzonnen gegevens:
+
+- **KVK** (register `kvk`): bedrijven (maatschappelijke activiteiten) en hun vestigingen. Naast een vaste
+  testset staan hier de bedrijven uit de scenario's, zoals Groenwerk Van Dijk B.V. met KVK-nummer 90733105.
+- **BRP** (register `brp`): ingeschreven personen. Naast een vaste testset staan hier de personen uit de
+  scenario's, zoals Fenna Roelofs met BSN 999997002.
+
+Zoek in Dossiq op Fenna's BSN of in Pipelinq op het KVK-nummer van Groenwerk, en je vindt dezelfde gegevens.
+Er is geen koppeling met de echte KVK of de echte BRP.
+
 ## Hoe het gebouwd is
 
 De images worden volledig in GitHub Actions gebouwd ([.github/workflows/image.yml](.github/workflows/image.yml)):
