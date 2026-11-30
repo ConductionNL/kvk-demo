@@ -34,7 +34,7 @@ COPY --chmod=0755 image/build-app.sh /build-app.sh
 
 RUN set -eux; \
     apt-get update; \
-    apt-get install -y --no-install-recommends git unzip python3 make g++; \
+    apt-get install -y --no-install-recommends git unzip patch python3 make g++; \
     rm -rf /var/lib/apt/lists/*; \
     ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm; \
     ln -s /usr/local/lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx; \
@@ -43,9 +43,9 @@ RUN set -eux; \
 
 ENV COMPOSER_ALLOW_SUPERUSER=1
 # One app at a time: three webpack builds side by side do not fit a CI runner.
-RUN /build-app.sh openregister "$OPENREGISTER_REF"
-RUN /build-app.sh dossiq "$DOSSIQ_REF"
-RUN /build-app.sh pipelinq "$PIPELINQ_REF"
+RUN --mount=type=secret,id=github_token /build-app.sh openregister "$OPENREGISTER_REF"
+RUN --mount=type=secret,id=github_token /build-app.sh dossiq "$DOSSIQ_REF"
+RUN --mount=type=secret,id=github_token /build-app.sh pipelinq "$PIPELINQ_REF"
 
 FROM nextcloud:${NEXTCLOUD_VERSION} AS apps
 

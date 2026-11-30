@@ -33,6 +33,7 @@ jobs:
           target: apps
           load: true
           tags: kvk-demo-apps
+          secrets: github_token=${{ secrets.GITHUB_TOKEN }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -56,6 +57,7 @@ jobs:
           target: nextcloud
           load: true
           tags: ${{ env.IMAGE }}:latest
+          secrets: github_token=${{ secrets.GITHUB_TOKEN }}
           cache-from: type=gha
 
       - name: Start the demo
@@ -161,4 +163,5 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          secrets: github_token=${{ secrets.GITHUB_TOKEN }}
           cache-from: type=gha
