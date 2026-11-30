@@ -7,6 +7,8 @@ zijn geladen, met vijf uitgewerkte scenario's.
 
 > **Dit is een mock-up.** De huisstijl van KVK is gebruikt met toestemming voor een hackathon; gebruik in productie
 > vraagt toestemming van KVK. Alle namen, nummers en gegevens zijn verzonnen.
+>
+> Het logo is van KVK en is met toestemming gebruikt voor een hackathon.
 
 ## Starten
 

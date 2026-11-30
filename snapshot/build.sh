@@ -35,6 +35,7 @@ until docker exec "$pg" pg_isready -q -h localhost -U nextcloud -d nextcloud; do
 
 nc=$(docker create --network "container:$pg" --entrypoint sleep kvk-demo-apps infinity)
 docker cp snapshot/seed.sh "$nc":/seed.sh
+docker cp snapshot/logos "$nc":/kvk-logos
 docker start "$nc" >/dev/null
 docker exec "$nc" /seed.sh "$password"
 occ() { docker exec -u www-data "$nc" php occ "$@"; }

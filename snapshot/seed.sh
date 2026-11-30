@@ -41,6 +41,12 @@ occ config:system:set defaultapp --value=launchpad
 # test reports the missing theme.
 occ thematiq:theme:set kvk --sync-core \
     || echo "The kvk token set is not applied: it waits for an administrator's confirmation." >&2
+# The KVK logo, used with KVK's permission for a hackathon. Thematiq does not
+# ship organisation logos, so the instance uploads them. The login page and
+# the header sit on the dark KVK blue: the white variants go there.
+occ theming:config logo /kvk-logos/logo-wit.svg
+occ theming:config logoheader /kvk-logos/emblem-wit.svg
+occ theming:config favicon /kvk-logos/emblem.svg
 occ theming:config name "KVK"
 occ theming:config slogan "Demo-omgeving, alle gegevens zijn verzonnen"
 occ theming:config url "https://github.com/ConductionNL/kvk-demo"
