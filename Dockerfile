@@ -23,7 +23,7 @@ FROM --platform=$BUILDPLATFORM composer:2 AS composer
 # is the same on every CPU, so it runs once, on the platform of the builder.
 FROM --platform=$BUILDPLATFORM nextcloud:${NEXTCLOUD_VERSION} AS build
 
-ARG OPENREGISTER_REF=493b1219439a78410e691d70fbb57722ca0e8fab
+ARG OPENREGISTER_REF=ca9d8d15e2fb54619ac162009de507f1d165f775
 ARG DOSSIQ_REF=2a79ddda0b8bac1978fea044a127420fb5fa565a
 ARG PIPELINQ_REF=4caaed7f9bb40762cc081a6c2eceda2af6468535
 
