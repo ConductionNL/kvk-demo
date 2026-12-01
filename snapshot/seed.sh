@@ -241,13 +241,13 @@ announce() {
     api -X POST "$base/apps/launchpad/api/announcements/$uuid/publish" >/dev/null
 }
 announce Facilitair "Balie Utrecht op zaterdag 5 december open" \
-    "Extra afspraken voor starters die per 1 januari beginnen. Wie wil meedraaien, meldt zich bij Ruud." \
+    "Extra afspraken voor starters die per 1 januari beginnen. Wie wil meedraaien meldt zich bij Ruud." \
     "$(date -u -d '-3 days' +%Y-%m-%dT09:00:00Z)"
 announce IT "Storing Mijn KVK verholpen" \
-    "Opgaven van zondagmiddag zijn alsnog binnengekomen. Ze staan in de werkvoorraad met de oorspronkelijke ontvangstdatum." \
+    "Opgaven van zondagmiddag zijn alsnog binnengekomen en staan in de werkvoorraad met de oorspronkelijke ontvangstdatum." \
     "$(date -u -d '-1 day' +%Y-%m-%dT16:20:00Z)"
 announce Handelsregister "Nieuwe werkinstructie UBO-opgave vanaf 1 december" \
-    "Een opgave zonder aanvulling gaat na de termijn naar de Minister van Financiën. De stappen en de brieven zijn aangepast. De werkinstructie staat in Werkinstructies." \
+    "Een opgave zonder aanvulling gaat na de termijn naar de Minister van Financiën. De stappen en de brieven zijn aangepast." \
     "$(date -u +%Y-%m-%dT07:15:00Z)"
 
 kill "$server"
