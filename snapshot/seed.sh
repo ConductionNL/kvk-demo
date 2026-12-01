@@ -263,6 +263,12 @@ fi
 
 # The intranet news of board LpStart comes with launchpad's kvk-boards seed
 # (launchpad:demo:load above, fixed uuids), so it is not announced here again.
+# Board LpTeamLead shows the team lead two of those items, Handelsregister and
+# Facilitair: Ruud has already closed the IT outage notice (the x of the news
+# card), so his "Nieuws van KVK" skips it. Sanne and Esmée still read all three.
+curl -sS -o /dev/null --fail-with-body -u "ruud.hofstede:$password" -H 'OCS-APIRequest: true' -H 'Content-Type: application/json' \
+    -X POST "$base/apps/launchpad/api/announcements/3f6b2d84-7c1e-4a09-b5d2-6e8f0a1c0e02/confirm" -d '{"via": "x"}' \
+    || echo "Could not close the IT news item for ruud.hofstede; his team page shows it." >&2
 
 kill "$server"
 
