@@ -50,7 +50,7 @@ RUN --mount=type=secret,id=github_token /build-app.sh pipelinq "$PIPELINQ_REF"
 FROM nextcloud:${NEXTCLOUD_VERSION} AS apps
 
 ARG THEMATIQ_VERSION=1.2.55-unstable.20261130122644
-ARG LAUNCHPAD_VERSION=1.1.29-unstable.20261130102838
+ARG LAUNCHPAD_VERSION=1.1.29-unstable.20261201061937
 ARG USER_OIDC_VERSION=8.13.0
 
 RUN set -eux; \
@@ -60,7 +60,8 @@ RUN set -eux; \
     curl -fsSL "https://github.com/nextcloud-releases/user_oidc/releases/download/v${USER_OIDC_VERSION}/user_oidc-v${USER_OIDC_VERSION}.tar.gz" | tar -xz; \
     test -f user_oidc/appinfo/info.xml; \
     test -f thematiq/css/tokens/kvk.css; \
-    test -f launchpad/data/templates/mijn-werkdag.json
+    test -f launchpad/data/templates/mijn-werkdag.json; \
+    test -f launchpad/data/demo-seed/kvk-boards.json
 
 COPY --from=build /usr/src/nextcloud/custom_apps/openregister /usr/src/nextcloud/custom_apps/openregister
 COPY --from=build /usr/src/nextcloud/custom_apps/dossiq /usr/src/nextcloud/custom_apps/dossiq

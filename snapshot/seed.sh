@@ -83,6 +83,12 @@ else
     echo "This launchpad release ships no teamleider template; the team lead starts on the working day page."
 fi
 
+# The role start pages of the story (boards kvk/LpStart, kvk/LpTeamLead): a
+# group page for team registratie and the KCC, the team lead's own page, each
+# the chosen start of the cast members it is for. Launchpad data, on the
+# accounts the example set made above; it creates or changes none.
+occ launchpad:demo:load --seed kvk-boards
+
 # Keycloak runs on plain http on localhost. The provider itself is registered
 # on the first start: user_oidc encrypts its client secret with the instance secret.
 occ config:app:set user_oidc allow_insecure_http --value=1 --type=boolean --lazy
