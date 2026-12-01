@@ -29,7 +29,7 @@ env:
   OPENREGISTER_REF: ${{ inputs.openregister_ref }}
   DOSSIQ_REF: ${{ inputs.dossiq_ref }}
   PIPELINQ_REF: ${{ inputs.pipelinq_ref }}
-  THEMATIQ_REF: ${{ inputs.thematiq_ref || '53938bd49afa80ad86fae173557fdf6bdc245e54' }}
+  THEMATIQ_REF: ${{ inputs.thematiq_ref || 'f8c6045da70fc43ee6e2001b6a648c423bd21b60' }}
   LAUNCHPAD_REF: ${{ inputs.launchpad_ref }}
   DESIGN_SYSTEM_REF: ${{ inputs.design_system_ref || 'main' }}
 
