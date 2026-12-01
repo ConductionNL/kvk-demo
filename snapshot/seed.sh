@@ -33,6 +33,10 @@ occ app:disable dashboard
 # so there are no mailboxes: a colleague adds their own account. Mail comes
 # from the app store; a build that cannot reach it goes on without Mail.
 occ app:install mail || occ app:install mail || echo "Mail could not be installed from the app store; the demo goes on without it." >&2
+# Talk and Contacts, two of the eleven apps of board kvk/AppMenu, the same way.
+for app in spreed contacts; do
+    occ app:install "$app" || occ app:install "$app" || echo "$app could not be installed from the app store; the demo goes on without it." >&2
+done
 occ background:cron
 
 # A new account starts with the demo's work instructions in Werkinstructies, not
@@ -80,6 +84,11 @@ occ theming:config url "https://github.com/ConductionNL/kvk-demo"
 # and no create row (the boards draw the create button in the bar only).
 occ config:app:set thematiq menu.pinned --value='["launchpad","dossiq","pipelinq","calendar","mail"]'
 occ config:app:set thematiq menu.showCreateRow --value=false
+# The pins as text tabs (icon and name), as board kvk/Header draws them.
+occ config:app:set thematiq menu.topBarTitles --value=true
+# Nextcloud's own apps the boards do not list stay out of the menu for everyone
+# (an administrator still reaches them by address).
+occ config:app:set thematiq menu.hidden --value='["photos","activity","openregister","richdocuments","office"]'
 # Eleven apps fit above the fold, so the menu needs no "Meer" toggle.
 occ config:app:set thematiq menu.rowsAboveFold --value=3
 # Users keep the five admin pins and may add their own (up to five) or hide
@@ -87,16 +96,16 @@ occ config:app:set thematiq menu.rowsAboveFold --value=3
 occ config:app:set thematiq menu.personalPolicy --value='{"pinned":"additive","hidden":"additive"}'
 occ config:app:set thematiq app_menu_config --value='{
   "groups": [{"title": {"nl": "Apps", "en": "Apps"}, "apps": [
-    {"id": "launchpad", "description": {"nl": "nieuws en mijn werk", "en": "news and my work"}},
+    {"id": "launchpad", "title": {"nl": "Intranet", "en": "Intranet"}, "description": {"nl": "nieuws en mijn werk", "en": "news and my work"}},
     {"id": "dossiq", "description": {"nl": "zaken Handelsregister", "en": "Business Register cases"}},
     {"id": "pipelinq", "description": {"nl": "klantcontact KCC", "en": "customer contact centre"}},
     {"id": "files", "description": {"nl": "documenten en dossiers", "en": "documents and files"}},
     {"id": "calendar", "description": {"nl": "afspraken en spreekuren", "en": "appointments and office hours"}},
     {"id": "mail", "description": {"nl": "postbus Handelsregister", "en": "Business Register mailbox"}},
     {"id": "spreed", "description": {"nl": "overleg met je team", "en": "talk with your team"}},
-    {"id": "learniq", "description": {"nl": "learniq, procedures", "en": "learniq, procedures"}},
-    {"id": "decidiq", "description": {"nl": "decidiq, weigeringen", "en": "decidiq, refusals"}},
-    {"id": "thematiq", "description": {"nl": "thematiq, huisstijl", "en": "thematiq, house style"}},
+    {"id": "learniq", "title": {"nl": "Werkinstructies", "en": "Work instructions"}, "description": {"nl": "learniq, procedures", "en": "learniq, procedures"}},
+    {"id": "decidiq", "title": {"nl": "Besluiten", "en": "Decisions"}, "description": {"nl": "decidiq, weigeringen", "en": "decidiq, refusals"}},
+    {"id": "thematiq", "title": {"nl": "Thema", "en": "Theme"}, "description": {"nl": "thematiq, huisstijl", "en": "thematiq, house style"}},
     {"id": "contacts", "description": {"nl": "collega'"'"'s en kantoren", "en": "colleagues and offices"}}
   ]}],
   "external_title": {"nl": "KVK-systemen", "en": "KVK systems"},

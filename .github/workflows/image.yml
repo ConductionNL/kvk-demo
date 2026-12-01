@@ -127,6 +127,7 @@ jobs:
           occ config:app:get thematiq menu.pinned | grep -x '\["launchpad","dossiq","pipelinq","calendar","mail"\]'
           occ config:app:get thematiq app_menu_config | php -r 'exit(count(json_decode(stream_get_contents(STDIN), true)["groups"][0]["apps"] ?? []) === 11 ? 0 : 1);'
           occ config:app:get thematiq menu.externalApps | php -r 'exit(count(json_decode(stream_get_contents(STDIN), true) ?? []) === 4 ? 0 : 1);'
+          occ config:app:get thematiq menu.topBarTitles | grep -x true
           test -n "$(occ user:setting sanne.verhoeven thematiq apps_menu_walkthrough_seen_version)"
           # The login page takes the logo from the theming stylesheet, not from its HTML.
           # The logo URL answers 404 until a logo is uploaded.
