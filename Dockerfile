@@ -32,8 +32,8 @@ ARG PIPELINQ_REF=2352c6abe4d4d2cb3c28298d07c74eec785f1190
 ARG THEMATIQ_VERSION=1.2.55-unstable.20261201071538
 ARG LAUNCHPAD_VERSION=1.1.29-unstable.20261130102838
 # thematiq + launchpad development heads (incl. #2468 band, launchpad #2921/#2927); draft measurement for kvk-LpStart.
-ARG THEMATIQ_REF=157437e42d4cae769b908fc5024bcb9349def28f
-ARG LAUNCHPAD_REF=b83501e8fc72e18a5b4c99817e16a9975a178a70
+ARG THEMATIQ_REF=fc664e3d1ee97d653639a91142a43ff566a508b6
+ARG LAUNCHPAD_REF=cfe43c2394e046808e2c0c1295eb25b5adb07761
 
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
