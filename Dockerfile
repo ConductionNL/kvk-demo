@@ -26,13 +26,13 @@ FROM --platform=$BUILDPLATFORM composer:2 AS composer
 FROM --platform=$BUILDPLATFORM nextcloud:${NEXTCLOUD_VERSION} AS build
 
 ARG OPENREGISTER_REF=e62d5c21a6204ecdb8729e2a9571b5065a918e3c
-ARG DOSSIQ_REF=e22046ab11373a876c7f172440ecf11cdf475c08
+ARG DOSSIQ_REF=33880d0deee879622cf7e9f092be0b0f62806696
 ARG PIPELINQ_REF=b9524eadf1fdc0f019af15ed032e0aa73133428b
 # 20261201071538 or later: thematiq no longer loads its vendor/ at runtime, so Mail can run next to it.
 ARG THEMATIQ_VERSION=1.2.55-unstable.20261201071538
 ARG LAUNCHPAD_VERSION=1.1.29-unstable.20261130102838
 # thematiq development at #2461: the apps menu personal policy (#2458, #2460, #2461) on top of the login widget grid (#2432, #2433, #2436).
-ARG THEMATIQ_REF=c1fd3478566431c76a540408cb02a741bab473b3
+ARG THEMATIQ_REF=e3cfdf94a61aae590a570a56ef3ad8bd6319d9be
 ARG LAUNCHPAD_REF=a515f775b09ad7ff98979cf50030f55fa99dbfa6
 # Werkinstructies (learniq) and Besluiten (decidiq): two tiles of board kvk/AppMenu.
 ARG LEARNIQ_REF=46933473b338d5a51f8860dd9dc95ae62a701679
