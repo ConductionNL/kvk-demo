@@ -33,7 +33,7 @@ ARG THEMATIQ_VERSION=1.2.55-unstable.20261201071538
 ARG LAUNCHPAD_VERSION=1.1.29-unstable.20261130102838
 # thematiq development 2bd9c18 (#2437 greeting band on e1a8bfe); draft measurement for kvk-LpStart.
 ARG THEMATIQ_REF=2bd9c18b83e39cb9b2fb59335fb4979614818e84
-ARG LAUNCHPAD_REF=812bbd4e05f765e80800ee22de3e9d7bfbc1b4af
+ARG LAUNCHPAD_REF=d9bca772f2a10d9b7fc7489a80a9d5ef66c9754d
 
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
