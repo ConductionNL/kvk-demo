@@ -31,9 +31,9 @@ ARG PIPELINQ_REF=2352c6abe4d4d2cb3c28298d07c74eec785f1190
 # 20261201071538 or later: thematiq no longer loads its vendor/ at runtime, so Mail can run next to it.
 ARG THEMATIQ_VERSION=1.2.55-unstable.20261201071538
 ARG LAUNCHPAD_VERSION=1.1.29-unstable.20261130102838
-# thematiq bdf11bb (#2442, contains 08bad14 #2438 login widget grid); launchpad 30b6a2f (#2904).
+# thematiq development 41ab91c (#2472 row mark padding, contains daa77e5 #2467); launchpad development e7af792 (nextcloud-vue 2.283.0: kcc rowMark #2931 + pager false #2934).
 ARG THEMATIQ_REF=41ab91c7c38acbb56d09d31265ce5083b656df6b
-ARG LAUNCHPAD_REF=3b88f5e0c0c293393282ea0db79cb73ad618c9d0
+ARG LAUNCHPAD_REF=e7af792dc5f2d06369d2f90b1560a4918165a52b
 
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
