@@ -94,6 +94,10 @@ occ config:app:set thematiq menu.topBarTitles --value=true
 # Nextcloud's own apps the boards do not list stay out of the menu for everyone
 # (an administrator still reaches them by address).
 occ config:app:set thematiq menu.hidden --value='["photos","activity","openregister","richdocuments","office"]'
+# Nextcloud 34 ends the apps menu with an "App store" tile (apps.nextcloud.com)
+# for accounts without admin rights; board kvk/AppMenu has none. Core's own
+# switch hides it, administrators keep their "More apps" tile.
+occ config:app:set core appstore_link_shown --value=false --type=boolean
 # Eleven apps fit above the fold, so the menu needs no "Meer" toggle.
 occ config:app:set thematiq menu.rowsAboveFold --value=3
 # Users keep the five admin pins and may add their own (up to five) or hide
@@ -106,12 +110,12 @@ occ config:app:set thematiq app_menu_config --value='{
     {"id": "pipelinq", "description": {"nl": "klantcontact KCC", "en": "customer contact centre"}},
     {"id": "files", "description": {"nl": "documenten en dossiers", "en": "documents and files"}},
     {"id": "calendar", "description": {"nl": "afspraken en spreekuren", "en": "appointments and office hours"}},
-    {"id": "mail", "description": {"nl": "postbus Handelsregister", "en": "Business Register mailbox"}},
+    {"id": "mail", "title": {"nl": "Mail", "en": "Mail"}, "description": {"nl": "postbus Handelsregister", "en": "Business Register mailbox"}},
     {"id": "spreed", "description": {"nl": "overleg met je team", "en": "talk with your team"}},
     {"id": "learniq", "title": {"nl": "Werkinstructies", "en": "Work instructions"}, "description": {"nl": "learniq, procedures", "en": "learniq, procedures"}},
     {"id": "decidiq", "title": {"nl": "Besluiten", "en": "Decisions"}, "description": {"nl": "decidiq, weigeringen", "en": "decidiq, refusals"}},
     {"id": "thematiq", "title": {"nl": "Thema", "en": "Theme"}, "description": {"nl": "thematiq, huisstijl", "en": "thematiq, house style"}},
-    {"id": "contacts", "description": {"nl": "collega'"'"'s en kantoren", "en": "colleagues and offices"}}
+    {"id": "contacts", "title": {"nl": "Contacten", "en": "Contacts"}, "description": {"nl": "collega'"'"'s en kantoren", "en": "colleagues and offices"}}
   ]}],
   "external_title": {"nl": "KVK-systemen", "en": "KVK systems"},
   "hint": {"nl": "Sleep een app naar de bovenbalk om hem vast te zetten", "en": "Drag an app to the top bar to pin it"},
