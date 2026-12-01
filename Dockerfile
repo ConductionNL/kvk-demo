@@ -82,6 +82,8 @@ RUN set -eux; \
 
 COPY image/apache.conf /etc/apache2/conf-enabled/kvk-demo.conf
 COPY image/kvk-demo.config.php /usr/src/nextcloud/config/
+# What a new account finds in its files: the demo's work instructions.
+COPY --chown=www-data:www-data snapshot/skeleton/ /opt/kvk-demo/skeleton/
 COPY --chmod=0755 image/entrypoint.sh /kvk-demo-entrypoint.sh
 
 WORKDIR /usr/src/nextcloud

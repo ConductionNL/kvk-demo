@@ -24,7 +24,8 @@ Open daarna [http://localhost:8080](http://localhost:8080). De eerste start duur
 bevatten de geïnstalleerde demo, dus er wordt niets meer geïnstalleerd.
 
 Keycloak draait naast Nextcloud op [http://localhost:8082](http://localhost:8082). Je logt in met je
-gebruikersnaam en wachtwoord, of via de knop "Inloggen met Keycloak".
+gebruikersnaam en wachtwoord, of via de knop "Inloggen met KVK-account". Die knop logt in via Keycloak,
+dat in deze demo het KVK-account nabootst.
 
 De demo leeft in de containers. Met `docker compose down` gooi je hem weg; de volgende `up` begint schoon. Wil je
 andere poorten, een ander wachtwoord of Engels als standaardtaal? Kopieer `.env.example` naar `.env` en pas het aan.
@@ -48,8 +49,11 @@ Alle medewerkers hebben hetzelfde wachtwoord: `KVK-demo-2026!`. Het beheerdersac
 | `esmee.vos` | Esmée Vos | Klantadviseur KCC |
 | `bas.wolters` | Bas Wolters | Klantadviseur KCC |
 
-Elke medewerker begint op een eigen startpagina in Launchpad. Ruud is coördinator in Dossiq en ziet het werk van
-het team. Esmée en Bas beantwoorden vragen van ondernemers in Pipelinq.
+Elke medewerker begint op een eigen startpagina in Launchpad, met de afspraken van vandaag, het nieuws van KVK en
+de werkinstructies in de map Werkinstructies. Kies je een collega, dan zie je alleen collega's: de beheer- en
+systeemaccounts (`admin`, `openregister`) staan in geen enkele groep van de medewerkers en worden niet aangeboden.
+
+Ruud is coördinator in Dossiq en ziet het werk van het team. Esmée en Bas beantwoorden vragen van ondernemers in Pipelinq.
 
 ## De scenario's
 
@@ -103,6 +107,12 @@ De images worden volledig in GitHub Actions gebouwd ([.github/workflows/image.ym
 2. [snapshot/build.sh](snapshot/build.sh) installeert Nextcloud en laadt de demo met
    [snapshot/seed.sh](snapshot/seed.sh): de zaaktypen (`occ dossiq:package:install`), de voorbeeldset `kvk`
    (`occ openregister:example-set:install kvk`) en de startpagina's.
+   Daarna blijven alleen de zaaktypen van die vier pakketten over (`bezwaar-beroep`,
+   `handelsregister-inschrijving`, `handelsregister-mutaties`, `handelsregister-kwaliteit`). Dossiq installeert op
+   elke omgeving ook zijn automatische pakketten en de demozaaktypen van zijn register (gemeentelijke procedures en
+   Engelse voorbeeldzaken). Die horen niet in een KVK-omgeving: de seed verwijdert elk zaaktype dat de vier pakketten
+   niet leveren, met de zaken van die typen. Wil je een ander pakket in de demo, zet het dan in `packages` in
+   [snapshot/seed.sh](snapshot/seed.sh) en installeer het met `occ dossiq:package:install`.
 3. De database en de Nextcloud-map gaan als snapshot de images in: `ghcr.io/conductionnl/kvk-demo-db` en
    `ghcr.io/conductionnl/kvk-demo`, voor amd64 en arm64.
 4. Een smoketest start de demo en controleert de apps, de huisstijl, het inloggen van een medewerker, Keycloak, de
