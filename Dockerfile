@@ -25,15 +25,15 @@ FROM --platform=$BUILDPLATFORM composer:2 AS composer
 # is the same on every CPU, so it runs once, on the platform of the builder.
 FROM --platform=$BUILDPLATFORM nextcloud:${NEXTCLOUD_VERSION} AS build
 
-ARG OPENREGISTER_REF=c33b0ee615b903328abbcb95c90d0b546c02a8e9
-ARG DOSSIQ_REF=910784217b293b7f0a44486dafe87567ae180b35
+ARG OPENREGISTER_REF=e62d5c21a6204ecdb8729e2a9571b5065a918e3c
+ARG DOSSIQ_REF=46fc73592954d7cf7851cce16d28eb8d930f6295
 ARG PIPELINQ_REF=2352c6abe4d4d2cb3c28298d07c74eec785f1190
 # 20261201071538 or later: thematiq no longer loads its vendor/ at runtime, so Mail can run next to it.
 ARG THEMATIQ_VERSION=1.2.55-unstable.20261201071538
 ARG LAUNCHPAD_VERSION=1.1.29-unstable.20261130102838
 # thematiq development at #2461: the apps menu personal policy (#2458, #2460, #2461) on top of the login widget grid (#2432, #2433, #2436).
 ARG THEMATIQ_REF=daa77e55fe723642f7769fe139a789feab2d60cc
-ARG LAUNCHPAD_REF=812bbd4e05f765e80800ee22de3e9d7bfbc1b4af
+ARG LAUNCHPAD_REF=2a9f5a4c0cacbde306d4f2950e4d4c0c3da1fa75
 
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
@@ -60,11 +60,15 @@ RUN --mount=type=secret,id=github_token /build-app.sh launchpad "${LAUNCHPAD_REF
 FROM nextcloud:${NEXTCLOUD_VERSION} AS apps
 
 ARG USER_OIDC_VERSION=8.13.0
+# Agenda is pinned in the top bar (board kvk/Header) and holds the balie appointments.
+ARG CALENDAR_VERSION=6.7.0
 
 RUN set -eux; \
     cd /usr/src/nextcloud/custom_apps; \
     curl -fsSL "https://github.com/nextcloud-releases/user_oidc/releases/download/v${USER_OIDC_VERSION}/user_oidc-v${USER_OIDC_VERSION}.tar.gz" | tar -xz; \
-    test -f user_oidc/appinfo/info.xml
+    curl -fsSL "https://github.com/nextcloud-releases/calendar/releases/download/v${CALENDAR_VERSION}/calendar-v${CALENDAR_VERSION}.tar.gz" | tar -xz; \
+    test -f user_oidc/appinfo/info.xml; \
+    test -f calendar/appinfo/info.xml
 
 COPY --from=build /usr/src/nextcloud/custom_apps/thematiq /usr/src/nextcloud/custom_apps/thematiq
 COPY --from=build /usr/src/nextcloud/custom_apps/launchpad /usr/src/nextcloud/custom_apps/launchpad
