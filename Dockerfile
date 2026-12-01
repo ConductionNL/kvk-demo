@@ -26,7 +26,7 @@ FROM --platform=$BUILDPLATFORM composer:2 AS composer
 FROM --platform=$BUILDPLATFORM nextcloud:${NEXTCLOUD_VERSION} AS build
 
 ARG OPENREGISTER_REF=c33b0ee615b903328abbcb95c90d0b546c02a8e9
-ARG DOSSIQ_REF=c84f7e402aeb53b0358f005a8d40a4bfa5a45776
+ARG DOSSIQ_REF=14828a8f58b94aca9f49933534b5fcc81f683fb7
 ARG PIPELINQ_REF=2352c6abe4d4d2cb3c28298d07c74eec785f1190
 # 20261201071538 or later: thematiq no longer loads its vendor/ at runtime, so Mail can run next to it.
 ARG THEMATIQ_VERSION=1.2.55-unstable.20261201071538
