@@ -49,3 +49,8 @@ if [ -n "$baseline" ]; then
 else
     node "$compdiff/gate.mjs" "$out" --summary "$summary"
 fi
+echo "::group::KD2 probe lpstart"
+node "$(dirname "$0")/probe-lpstart.cjs" || true
+curl -s http://localhost:8080/custom_apps/thematiq/css/token-overrides/kvk.css | tail -12 || true
+curl -s http://localhost:8080/apps/thematiq/css/token-overrides/kvk.css | tail -12 || true
+echo "::endgroup::"
