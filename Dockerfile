@@ -31,7 +31,8 @@ ARG PIPELINQ_REF=2352c6abe4d4d2cb3c28298d07c74eec785f1190
 # 20261201071538 or later: thematiq no longer loads its vendor/ at runtime, so Mail can run next to it.
 ARG THEMATIQ_VERSION=1.2.55-unstable.20261201071538
 ARG LAUNCHPAD_VERSION=1.1.29-unstable.20261130102838
-ARG THEMATIQ_REF=
+# thematiq development at #2438: the login page as a widget grid (#2432, #2433, #2436) with kvk's SignIn grid.
+ARG THEMATIQ_REF=08bad1457c70080498a9e5a91888fe219a3ac86a
 ARG LAUNCHPAD_REF=812bbd4e05f765e80800ee22de3e9d7bfbc1b4af
 
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
