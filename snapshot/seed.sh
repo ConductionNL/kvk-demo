@@ -253,25 +253,8 @@ if [ -n "$types" ]; then
     occ openregister:objects:purge --force --apply $types
 fi
 
-# The intranet news of board LpStart, for every colleague.
-# Launchpad needs a "Show until": a year, so the image's news stays up.
-show_until=$(date -u -d '+1 year' +%Y-%m-%dT00:00:00Z)
-announce() {
-    response=$(api -X POST "$base/apps/launchpad/api/announcements" -d "$(php -r 'echo json_encode(["kind" => "news", "category" => $argv[1], "title" => $argv[2], "body" => $argv[3], "targetGroups" => ["kvk-medewerkers"], "publishAt" => $argv[4], "expiresAt" => $argv[5]]);' "$@" "$show_until")") \
-        || { echo "Launchpad refused the news item \"$2\": $response" >&2; exit 1; }
-    uuid=$(echo "$response" | php -r 'echo json_decode(stream_get_contents(STDIN), true)["uuid"] ?? "";')
-    [ -n "$uuid" ] || { echo "Launchpad did not take the news item: $2" >&2; exit 1; }
-    api -X POST "$base/apps/launchpad/api/announcements/$uuid/publish" >/dev/null
-}
-announce Facilitair "Balie Utrecht op zaterdag 5 december open" \
-    "Extra afspraken voor starters die per 1 januari beginnen. Wie wil meedraaien meldt zich bij Ruud." \
-    "$(date -u -d '-3 days' +%Y-%m-%dT09:00:00Z)"
-announce IT "Storing Mijn KVK verholpen" \
-    "Opgaven van zondagmiddag zijn alsnog binnengekomen en staan in de werkvoorraad met de oorspronkelijke ontvangstdatum." \
-    "$(date -u -d '-1 day' +%Y-%m-%dT16:20:00Z)"
-announce Handelsregister "Nieuwe werkinstructie UBO-opgave vanaf 1 december" \
-    "Een opgave zonder aanvulling gaat na de termijn naar de Minister van Financiën. De stappen en de brieven zijn aangepast." \
-    "$(date -u +%Y-%m-%dT07:15:00Z)"
+# The intranet news of board LpStart comes with launchpad's kvk-boards seed
+# (launchpad:demo:load above, fixed uuids), so it is not announced here again.
 
 kill "$server"
 
