@@ -25,7 +25,7 @@ FROM --platform=$BUILDPLATFORM composer:2 AS composer
 # is the same on every CPU, so it runs once, on the platform of the builder.
 FROM --platform=$BUILDPLATFORM nextcloud:${NEXTCLOUD_VERSION} AS build
 
-ARG OPENREGISTER_REF=c33b0ee615b903328abbcb95c90d0b546c02a8e9
+ARG OPENREGISTER_REF=e62d5c21a6204ecdb8729e2a9571b5065a918e3c
 ARG DOSSIQ_REF=910784217b293b7f0a44486dafe87567ae180b35
 ARG PIPELINQ_REF=2352c6abe4d4d2cb3c28298d07c74eec785f1190
 # 20261201071538 or later: thematiq no longer loads its vendor/ at runtime, so Mail can run next to it.

@@ -80,6 +80,9 @@ occ theming:config url "https://github.com/ConductionNL/kvk-demo"
 # and no create row (the boards draw the create button in the bar only).
 occ config:app:set thematiq menu.pinned --value='["launchpad","dossiq","pipelinq","calendar","mail"]'
 occ config:app:set thematiq menu.showCreateRow --value=false
+# Users keep the five admin pins and may add their own (up to five) or hide
+# extra apps; ignored by a thematiq without the option.
+occ config:app:set thematiq menu.personalPolicy --value='{"pinned":"additive","hidden":"additive"}'
 occ config:app:set thematiq app_menu_config --value='{
   "groups": [{"title": {"nl": "Apps", "en": "Apps"}, "apps": [
     {"id": "launchpad", "description": {"nl": "nieuws en mijn werk", "en": "news and my work"}},
