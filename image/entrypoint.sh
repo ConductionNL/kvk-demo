@@ -4,7 +4,7 @@
 #
 # Starts the pre-installed demo. On the first start of a container it gives the
 # instance its own secret, applies the passwords and language from the
-# environment and registers Keycloak as the OpenID Connect provider. Then it
+# environment and registers Keycloak as the OpenID Connect provider "KVK-account". Then it
 # runs cron and Apache.
 set -eu
 
@@ -33,7 +33,9 @@ if [ ! -f data/.first-start-done ]; then
         occ config:system:set default_language --value="$DEMO_LANGUAGE"
     fi
     if [ -n "${OIDC_DISCOVERY_URI:-}" ]; then
-        occ user_oidc:provider Keycloak \
+        # The login button reads "Inloggen met KVK-account": the demo's
+        # Keycloak stands in for the KVK-account staff sign in with.
+        occ user_oidc:provider KVK-account \
             --clientid="${OIDC_CLIENT_ID:-nextcloud}" \
             --clientsecret-env=OIDC_CLIENT_SECRET \
             --discoveryuri="$OIDC_DISCOVERY_URI" \
