@@ -216,6 +216,8 @@ jobs:
           news=$(get http://localhost:8080/index.php/apps/launchpad/api/announcements)
           echo "News Sanne reads: $(echo "$news" | grep -o '"title":"[^"]*"' | tr '\n' ' ')" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "$news" | grep -q 'Storing Mijn KVK verholpen'
+          dupes=$(echo "$news" | grep -o '"title":"[^"]*"' | sort | uniq -d)
+          if [ -n "$dupes" ]; then echo "News shown more than once: $dupes" >&2; exit 1; fi
           get -X PROPFIND -H 'Depth: 1' "http://localhost:8080/remote.php/dav/files/sanne.verhoeven/Werkinstructies/" | grep -q 'UBO-opgave%202.3.pdf'
           sharees=$(get "http://localhost:8080/ocs/v2.php/apps/files_sharing/api/v1/sharees?search=open&itemType=file&format=json")
           echo "Sharees for 'open': $sharees" | head -c 300; echo
