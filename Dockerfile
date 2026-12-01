@@ -32,7 +32,7 @@ ARG PIPELINQ_REF=2352c6abe4d4d2cb3c28298d07c74eec785f1190
 ARG THEMATIQ_VERSION=1.2.55-unstable.20261201071538
 ARG LAUNCHPAD_VERSION=1.1.29-unstable.20261130102838
 ARG THEMATIQ_REF=
-ARG LAUNCHPAD_REF=
+ARG LAUNCHPAD_REF=812bbd4e05f765e80800ee22de3e9d7bfbc1b4af
 
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
@@ -78,6 +78,7 @@ RUN set -eux; \
     test -f pipelinq/lib/Settings/example-sets/kvk.json; \
     test -f thematiq/css/tokens/kvk.css; \
     test -f launchpad/data/templates/mijn-werkdag.json; \
+    test -f launchpad/data/demo-seed/kvk-boards.json; \
     for package in bezwaar-beroep handelsregister-inschrijving handelsregister-mutaties handelsregister-kwaliteit; do \
         test -d "dossiq/lib/Settings/packages/$package"; \
     done; \

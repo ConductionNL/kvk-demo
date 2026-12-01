@@ -98,6 +98,12 @@ else
     echo "This launchpad release ships no teamleider template; the team lead starts on the working day page."
 fi
 
+# The role start pages of the story (boards kvk/LpStart, kvk/LpTeamLead): a
+# group page for team registratie and the KCC, the team lead's own page, each
+# the chosen start of the cast members it is for. Launchpad data, on the
+# accounts the example set made above; it creates or changes none.
+occ launchpad:demo:load --seed kvk-boards
+
 # The steps below go through the apps' own APIs, as an administrator, on a web
 # server that lives for this seed only.
 setpriv --reuid=www-data --regid=www-data --init-groups php -S 127.0.0.1:8099 -t /usr/src/nextcloud >/tmp/php-server.log 2>&1 &
