@@ -216,9 +216,6 @@ jobs:
           COMPDIFF_PASSWORD: KVK-demo-2026!
           COMPDIFF_TEAMLEAD_USER: ruud.hofstede
           COMPDIFF_TEAMLEAD_PASSWORD: KVK-demo-2026!
-          # kvk/Dashboard is the KCC page of the kvk-boards seed: Esmee starts on it.
-          COMPDIFF_KCC_USER: esmee.vos
-          COMPDIFF_KCC_PASSWORD: KVK-demo-2026!
           COMPDIFF_SKIP_FIRST_RUN: dossiq,pipelinq,launchpad,openregister
         run: .github/compdiff/run.sh design-system .github/compdiff/kvk.tsv compdiff-out
       - name: Upload the compdiff reports
