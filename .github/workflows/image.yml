@@ -30,7 +30,7 @@ env:
   DOSSIQ_REF: ${{ inputs.dossiq_ref }}
   PIPELINQ_REF: ${{ inputs.pipelinq_ref }}
   THEMATIQ_REF: ${{ inputs.thematiq_ref }}
-  LAUNCHPAD_REF: ${{ inputs.launchpad_ref || '2fa8aeeace5c8f8e9af84fca4fac6448217221cb' }}
+  LAUNCHPAD_REF: ${{ inputs.launchpad_ref }}
   DESIGN_SYSTEM_REF: ${{ inputs.design_system_ref || 'main' }}
 
 jobs:
