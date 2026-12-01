@@ -26,6 +26,10 @@ occ app:enable openregister
 occ app:enable dossiq
 occ app:enable pipelinq
 occ app:disable firstrunwizard
+# Mail, for the Mail tab and the Postbus widget. The stack has no mail server,
+# so there are no mailboxes: a colleague adds their own account. Mail comes
+# from the app store; a build that cannot reach it goes on without Mail.
+occ app:install mail || occ app:install mail || echo "Mail could not be installed from the app store; the demo goes on without it." >&2
 occ background:cron
 
 # A new account starts with the demo's work instructions in Werkinstructies, not

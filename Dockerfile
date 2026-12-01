@@ -49,7 +49,8 @@ RUN --mount=type=secret,id=github_token /build-app.sh pipelinq "$PIPELINQ_REF"
 
 FROM nextcloud:${NEXTCLOUD_VERSION} AS apps
 
-ARG THEMATIQ_VERSION=1.2.55-unstable.20261130122644
+# 20261201071538 or later: thematiq no longer loads its vendor/ at runtime, so Mail can run next to it.
+ARG THEMATIQ_VERSION=1.2.55-unstable.20261201071538
 ARG LAUNCHPAD_VERSION=1.1.29-unstable.20261130102838
 ARG USER_OIDC_VERSION=8.13.0
 

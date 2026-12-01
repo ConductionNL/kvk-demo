@@ -74,6 +74,7 @@ jobs:
           for app in thematiq launchpad user_oidc openregister dossiq pipelinq; do
               occ app:list --enabled | grep -E "^\s+- $app:"
           done
+          if occ app:list --enabled | grep -qE "^\s+- mail:"; then echo "Mail: enabled" >> "$GITHUB_STEP_SUMMARY"; else echo "Mail: not installed (app store unreachable at build time)" >> "$GITHUB_STEP_SUMMARY"; fi
           occ config:system:get default_language | grep -x nl
           occ config:system:get defaultapp | grep -x launchpad
           occ user:info sanne.verhoeven
