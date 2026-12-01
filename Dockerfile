@@ -33,7 +33,7 @@ ARG THEMATIQ_VERSION=1.2.55-unstable.20261201071538
 ARG LAUNCHPAD_VERSION=1.1.29-unstable.20261130102838
 # thematiq development at #2461: the apps menu personal policy (#2458, #2460, #2461) on top of the login widget grid (#2432, #2433, #2436).
 ARG THEMATIQ_REF=943356e69ce36209c5f3836677cfa7c10e6abadc
-ARG LAUNCHPAD_REF=722ccd5c9df865088b1db02cb1035ee71b6baf14
+ARG LAUNCHPAD_REF=7a7e85e26c5cd66ed71423580f02d24fac9efd17
 
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
