@@ -31,6 +31,8 @@ echo "compdiff browser: $CHROME ($("$CHROME" --version 2>/dev/null))"
 export CHROME
 
 "$compdiff/runall.sh" "$out" "$specs" || true
+# Why a board was not measured: compdiff writes it to run.log, which only the artifact holds.
+grep -v -e Fontconfig -e '^\s*$' "$out/run.log" 2>/dev/null | grep -iE 'refused|stale|error|matches nothing|no account|timeout' | tail -40 || true
 node "$compdiff/summarize.mjs" "$out" || true
 summary=${GITHUB_STEP_SUMMARY:-/dev/null}
 echo "### compdiff: $(basename "$specs" .tsv) boards (design-system $(git -C "$ds" rev-parse --short HEAD))" >> "$summary"
