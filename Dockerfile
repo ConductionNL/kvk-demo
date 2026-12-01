@@ -27,12 +27,12 @@ FROM --platform=$BUILDPLATFORM nextcloud:${NEXTCLOUD_VERSION} AS build
 
 ARG OPENREGISTER_REF=e62d5c21a6204ecdb8729e2a9571b5065a918e3c
 ARG DOSSIQ_REF=8e30d76ff0fea744515a3deba06f37694d4b1f97
-ARG PIPELINQ_REF=2352c6abe4d4d2cb3c28298d07c74eec785f1190
+ARG PIPELINQ_REF=b9524eadf1fdc0f019af15ed032e0aa73133428b
 # 20261201071538 or later: thematiq no longer loads its vendor/ at runtime, so Mail can run next to it.
 ARG THEMATIQ_VERSION=1.2.55-unstable.20261201071538
 ARG LAUNCHPAD_VERSION=1.1.29-unstable.20261130102838
 # thematiq development at #2461: the apps menu personal policy (#2458, #2460, #2461) on top of the login widget grid (#2432, #2433, #2436).
-ARG THEMATIQ_REF=fecb0919158f5024a80e8677c9949e962bfb804b
+ARG THEMATIQ_REF=8dd6b902b0b19f3cf604a1de133e249a83cf03ae
 ARG LAUNCHPAD_REF=e2d468d7ab84e7606a2a47c1fbfd6abb21312f1e
 
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
