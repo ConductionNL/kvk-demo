@@ -130,7 +130,7 @@ listing() {
 }
 listing caseType > /tmp/case-types.jsonl
 listing case > /tmp/cases.jsonl
-# Prints the uuids to purge: the case types not kept, then the cases of those types.
+# Prints "type <uuid>" for each case type not kept and "case <uuid>" for each case of those types.
 cat > /tmp/prune.php <<'PHP'
 <?php
 $keep = array_flip(file($argv[1], FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES));
@@ -142,7 +142,7 @@ foreach ($rows($argv[2]) as $type) {
     if (isset($keep[$id($type)]) || isset($keep[(string) ($type['identifier'] ?? '')])) {
         $kept[$id($type)] = true;
     } else {
-        $drop[] = $id($type);
+        $drop[] = 'type ' . $id($type);
     }
 }
 if (count($kept) < 23) {
@@ -152,16 +152,28 @@ if (count($kept) < 23) {
 foreach ($rows($argv[3]) as $case) {
     $type = $id($case['caseType'] ?? '');
     if ($type !== '' && isset($kept[$type]) === false) {
-        $drop[] = $id($case);
+        $drop[] = 'case ' . $id($case);
     }
 }
 fwrite(STDERR, count($kept) . ' case types kept, ' . count($drop) . " case types and cases purged.\n");
-echo implode("\n", array_filter($drop)), "\n";
+echo implode("\n", array_filter($drop, static fn (string $line): bool => preg_match('/^(type|case) \S+$/', $line) === 1)), "\n";
 PHP
 php /tmp/prune.php /tmp/keep-case-types /tmp/case-types.jsonl /tmp/cases.jsonl > /tmp/purge
-if [ -s /tmp/purge ] && [ "$(wc -w < /tmp/purge)" -gt 0 ]; then
-    # shellcheck disable=SC2046
-    occ openregister:objects:purge --force --apply $(cat /tmp/purge)
+# Dossiq deletes a case type only when it is a draft that no case uses
+# (CaseTypeDeleteGuard, which then takes its status types along): the cases
+# go first, then each case type is set back to draft and purged.
+cases=$(sed -n 's/^case //p' /tmp/purge)
+types=$(sed -n 's/^type //p' /tmp/purge)
+if [ -n "$cases" ]; then
+    # shellcheck disable=SC2086
+    occ openregister:objects:purge --force --apply $cases
+fi
+for type in $types; do
+    api -X PATCH "$base/apps/openregister/api/objects/dossiq/caseType/$type" -d '{"isDraft": true}' >/dev/null
+done
+if [ -n "$types" ]; then
+    # shellcheck disable=SC2086
+    occ openregister:objects:purge --force --apply $types
 fi
 
 # The intranet news of board LpStart, for every colleague.
