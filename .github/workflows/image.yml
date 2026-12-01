@@ -115,6 +115,8 @@ jobs:
               occ app:list --enabled | grep -E "^\s+- $app:"
           done
           if occ app:list --enabled | grep -qE "^\s+- mail:"; then echo "Mail: enabled" >> "$GITHUB_STEP_SUMMARY"; else echo "Mail: not installed (app store unreachable at build time)" >> "$GITHUB_STEP_SUMMARY"; fi
+          # Apps from the app store must be in the image itself (custom_apps), not only enabled in the database.
+          for app in mail spreed contacts; do if docker compose exec -T nextcloud test -f "/usr/src/nextcloud/custom_apps/$app/appinfo/info.xml"; then echo "$app: in the image" >> "$GITHUB_STEP_SUMMARY"; else echo "$app: NOT in the image" | tee -a "$GITHUB_STEP_SUMMARY" >&2; fi; done
           occ config:system:get default_language | grep -x nl
           occ config:system:get defaultapp | grep -x launchpad
           occ user:info sanne.verhoeven
@@ -127,6 +129,7 @@ jobs:
           occ config:app:get thematiq menu.pinned | grep -x '\["launchpad","dossiq","pipelinq","calendar","mail"\]'
           occ config:app:get thematiq app_menu_config | php -r 'exit(count(json_decode(stream_get_contents(STDIN), true)["groups"][0]["apps"] ?? []) === 11 ? 0 : 1);'
           occ config:app:get thematiq menu.externalApps | php -r 'exit(count(json_decode(stream_get_contents(STDIN), true) ?? []) === 4 ? 0 : 1);'
+          occ config:app:get thematiq menu.topBarTitles | grep -x true
           test -n "$(occ user:setting sanne.verhoeven thematiq apps_menu_walkthrough_seen_version)"
           # The login page takes the logo from the theming stylesheet, not from its HTML.
           # The logo URL answers 404 until a logo is uploaded.
@@ -168,6 +171,20 @@ jobs:
           test "${cases:-0}" -ge 10
           test "${sanne:-0}" -ge 1
           test "${clients:-0}" -ge 1
+          # Board kvk/LpTeamLead 'Termijnen in gevaar' (launchpad object-list: open, not draft, deadline <= today+7d,
+          # deadline ascending, 6 rows): list what Ruud would see, so a row count that differs from the board is explainable.
+          curl -fs --retry 3 --retry-all-errors --retry-delay 2 -u 'ruud.hofstede:KVK-demo-2026!' \
+              "http://localhost:8080/index.php/apps/openregister/api/objects/dossiq/case?_limit=200" \
+              | jq -r --arg lim "$(date -u -d '+7 days' +%F)" '[.results[] | select((.isFinalStatus != true) and (.isDraft != true) and (.statusHiddenInLists != true) and (.deadline != null) and ((.deadline | tostring | .[0:10]) <= $lim))] | sort_by(.deadline) | .[] | "\(.identifier) deadline \(.deadline) status \(.statusName // .status) assignee \(.assignee)"' \
+              | sed 's/^/Termijnen in gevaar candidate: /' | tee -a "$GITHUB_STEP_SUMMARY" || echo "Termijnen in gevaar listing failed"
+          # Board kvk/LpTeamLead 'Team vandaag' presence (Aanwezig / Thuis / Verlof): what the user_status API returns to Ruud.
+          curl -fs --retry 3 --retry-all-errors --retry-delay 2 -u 'ruud.hofstede:KVK-demo-2026!' -H 'OCS-APIRequest: true' \
+              "http://localhost:8080/ocs/v2.php/apps/user_status/api/v1/statuses?format=json&limit=100" \
+              | jq -r '.ocs.data[] | "Team status: \(.userId) \(.status) icon \(.icon) message \(.message)"' \
+              | tee -a "$GITHUB_STEP_SUMMARY" || echo "Team status listing failed"
+          docker compose exec -T db psql -U nextcloud -d nextcloud -Atc \
+              "select user_id, status, is_user_defined, custom_message, message_id, status_message_timestamp from oc_user_status order by user_id" \
+              | sed 's/^/oc_user_status: /' || echo "oc_user_status query failed"
 
       - name: The demo registers KVK and BRP answer, and Dossiq and Pipelinq find their rows
         run: |
@@ -199,6 +216,8 @@ jobs:
           news=$(get http://localhost:8080/index.php/apps/launchpad/api/announcements)
           echo "News Sanne reads: $(echo "$news" | grep -o '"title":"[^"]*"' | tr '\n' ' ')" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "$news" | grep -q 'Storing Mijn KVK verholpen'
+          dupes=$(echo "$news" | grep -o '"title":"[^"]*"' | sort | uniq -d)
+          if [ -n "$dupes" ]; then echo "News shown more than once: $dupes" >&2; exit 1; fi
           get -X PROPFIND -H 'Depth: 1' "http://localhost:8080/remote.php/dav/files/sanne.verhoeven/Werkinstructies/" | grep -q 'UBO-opgave%202.3.pdf'
           sharees=$(get "http://localhost:8080/ocs/v2.php/apps/files_sharing/api/v1/sharees?search=open&itemType=file&format=json")
           echo "Sharees for 'open': $sharees" | head -c 300; echo
