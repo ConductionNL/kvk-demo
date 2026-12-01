@@ -49,3 +49,6 @@ if [ -n "$baseline" ]; then
 else
     node "$compdiff/gate.mjs" "$out" --summary "$summary"
 fi
+echo "::group::KD3 probe teamlead band"
+node "$(dirname "$0")/probe-teamlead.cjs" || true
+echo "::endgroup::"
