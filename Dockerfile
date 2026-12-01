@@ -31,6 +31,7 @@ ARG PIPELINQ_REF=2352c6abe4d4d2cb3c28298d07c74eec785f1190
 # 20261201071538 or later: thematiq no longer loads its vendor/ at runtime, so Mail can run next to it.
 ARG THEMATIQ_VERSION=1.2.55-unstable.20261201071538
 ARG LAUNCHPAD_VERSION=1.1.29-unstable.20261130102838
+# thematiq bdf11bb (#2442, contains 08bad14 #2438 login widget grid); launchpad 30b6a2f (#2904).
 ARG THEMATIQ_REF=bdf11bb4b18b6ce717413e592a65b6f58da669e6
 ARG LAUNCHPAD_REF=30b6a2fd455c4480a668cd97da11be77aacd6e01
 
