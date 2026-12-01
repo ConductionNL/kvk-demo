@@ -70,6 +70,13 @@ RUN set -eux; \
     test -f user_oidc/appinfo/info.xml; \
     test -f calendar/appinfo/info.xml
 
+# Mail, Talk and Contacts of board kvk/AppMenu, from the app store at their
+# newest release for this Nextcloud. They must be in the image: the snapshot
+# keeps the database, not apps the seed would install.
+ARG NEXTCLOUD_VERSION
+COPY image/appstore-apps.sh /appstore-apps.sh
+RUN /appstore-apps.sh "${NEXTCLOUD_VERSION%%-*}" mail spreed contacts
+
 COPY --from=build /usr/src/nextcloud/custom_apps/thematiq /usr/src/nextcloud/custom_apps/thematiq
 COPY --from=build /usr/src/nextcloud/custom_apps/launchpad /usr/src/nextcloud/custom_apps/launchpad
 COPY --from=build /usr/src/nextcloud/custom_apps/openregister /usr/src/nextcloud/custom_apps/openregister

@@ -29,13 +29,12 @@ occ app:enable calendar
 occ app:disable firstrunwizard
 # Launchpad is the start page; Nextcloud's own Dashboard would be a second one.
 occ app:disable dashboard
-# Mail, for the Mail tab and the Postbus widget. The stack has no mail server,
-# so there are no mailboxes: a colleague adds their own account. Mail comes
-# from the app store; a build that cannot reach it goes on without Mail.
-occ app:install mail || occ app:install mail || echo "Mail could not be installed from the app store; the demo goes on without it." >&2
-# Talk and Contacts, two of the eleven apps of board kvk/AppMenu, the same way.
-for app in spreed contacts; do
-    occ app:install "$app" || occ app:install "$app" || echo "$app could not be installed from the app store; the demo goes on without it." >&2
+# Mail (the Mail tab and the Postbus widget), Talk and Contacts: three of the
+# eleven apps of board kvk/AppMenu. The image fetched them from the app store
+# (image/appstore-apps.sh); an app it could not fetch is left out. The stack has
+# no mail server, so there are no mailboxes: a colleague adds their own account.
+for app in mail spreed contacts; do
+    occ app:enable "$app" || echo "$app is not in the image; the demo goes on without it." >&2
 done
 occ background:cron
 

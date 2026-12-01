@@ -115,6 +115,8 @@ jobs:
               occ app:list --enabled | grep -E "^\s+- $app:"
           done
           if occ app:list --enabled | grep -qE "^\s+- mail:"; then echo "Mail: enabled" >> "$GITHUB_STEP_SUMMARY"; else echo "Mail: not installed (app store unreachable at build time)" >> "$GITHUB_STEP_SUMMARY"; fi
+          # Apps from the app store must be in the image itself (custom_apps), not only enabled in the database.
+          for app in mail spreed contacts; do if docker compose exec -T nextcloud test -f "/usr/src/nextcloud/custom_apps/$app/appinfo/info.xml"; then echo "$app: in the image" >> "$GITHUB_STEP_SUMMARY"; else echo "$app: NOT in the image" | tee -a "$GITHUB_STEP_SUMMARY" >&2; fi; done
           occ config:system:get default_language | grep -x nl
           occ config:system:get defaultapp | grep -x launchpad
           occ user:info sanne.verhoeven
