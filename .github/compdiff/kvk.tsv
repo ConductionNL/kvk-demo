@@ -1,0 +1,7 @@
+kvk-Header	/apps/dossiq/cases	--ds	kvk	--chrome
+kvk-Sidebar	/apps/dossiq/cases?savedView=default:team-queue	--ds	kvk	--chrome	--live-region	#app-navigation-vue
+kvk-AppMenu	/apps/dossiq/cases	--ds	kvk	--chrome	--steps	[{"click":".app-menu__waffle"},{"wait":1500}]
+kvk-SignIn	/login	--ds	kvk	--login	none
+kvk-Dashboard	/apps/launchpad/start	--ds	kvk
+kvk-LpStart	/apps/launchpad/start	--ds	kvk
+kvk-LpTeamLead	/apps/launchpad/start	--ds	kvk	--login	teamlead
