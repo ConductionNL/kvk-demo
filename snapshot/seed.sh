@@ -103,7 +103,7 @@ fi
 setpriv --reuid=www-data --regid=www-data --init-groups php -S 127.0.0.1:8099 -t /usr/src/nextcloud >/tmp/php-server.log 2>&1 &
 server=$!
 base=http://127.0.0.1:8099/index.php
-api() { curl -fsS -u admin:admin -H 'OCS-APIRequest: true' -H 'Content-Type: application/json' "$@"; }
+api() { curl -sS --fail-with-body -u admin:admin -H 'OCS-APIRequest: true' -H 'Content-Type: application/json' "$@"; }
 tries=0
 until curl -fs http://127.0.0.1:8099/status.php >/dev/null; do
     tries=$((tries + 1)); [ "$tries" -lt 30 ] || { cat /tmp/php-server.log >&2; exit 1; }; sleep 1
@@ -177,9 +177,12 @@ if [ -n "$types" ]; then
 fi
 
 # The intranet news of board LpStart, for every colleague.
+# Launchpad needs a "Show until": a year, so the image's news stays up.
+show_until=$(date -u -d '+1 year' +%Y-%m-%dT00:00:00Z)
 announce() {
-    uuid=$(api -X POST "$base/apps/launchpad/api/announcements" -d "$(php -r 'echo json_encode(["kind" => "news", "category" => $argv[1], "title" => $argv[2], "body" => $argv[3], "targetGroups" => ["kvk-medewerkers"], "publishAt" => $argv[4]]);' "$@")" \
-        | php -r 'echo json_decode(stream_get_contents(STDIN), true)["uuid"] ?? "";')
+    response=$(api -X POST "$base/apps/launchpad/api/announcements" -d "$(php -r 'echo json_encode(["kind" => "news", "category" => $argv[1], "title" => $argv[2], "body" => $argv[3], "targetGroups" => ["kvk-medewerkers"], "publishAt" => $argv[4], "expiresAt" => $argv[5]]);' "$@" "$show_until")") \
+        || { echo "Launchpad refused the news item \"$2\": $response" >&2; exit 1; }
+    uuid=$(echo "$response" | php -r 'echo json_decode(stream_get_contents(STDIN), true)["uuid"] ?? "";')
     [ -n "$uuid" ] || { echo "Launchpad did not take the news item: $2" >&2; exit 1; }
     api -X POST "$base/apps/launchpad/api/announcements/$uuid/publish" >/dev/null
 }
