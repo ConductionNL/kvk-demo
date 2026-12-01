@@ -32,8 +32,8 @@ ARG PIPELINQ_REF=2352c6abe4d4d2cb3c28298d07c74eec785f1190
 ARG THEMATIQ_VERSION=1.2.55-unstable.20261201071538
 ARG LAUNCHPAD_VERSION=1.1.29-unstable.20261130102838
 # thematiq development at #2438: the login page as a widget grid (#2432, #2433, #2436) with kvk's SignIn grid.
-ARG THEMATIQ_REF=d08a1bcb988b725d86be0357e28c2258b895e0ec
-ARG LAUNCHPAD_REF=6fb864dd9cadfc852fa30bcfac092fbdfd18a00e
+ARG THEMATIQ_REF=af957ae22a49ba4c4ea1d98a5c7cdfb9870443b5
+ARG LAUNCHPAD_REF=de64512777a6e66b7197ed2f426a7cd9b7010bd2
 
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
