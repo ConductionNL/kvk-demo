@@ -221,6 +221,15 @@ jobs:
           COMPDIFF_KCC_PASSWORD: KVK-demo-2026!
           COMPDIFF_SKIP_FIRST_RUN: dossiq,pipelinq,launchpad,openregister
         run: .github/compdiff/run.sh design-system .github/compdiff/kvk.tsv compdiff-out
+      - name: Probe live markup (measuring aid for cloud sessions)
+        continue-on-error: true
+        run: |
+          tools=$(mktemp -d)
+          npm install --prefix "$tools" --no-save --no-audit --no-fund playwright@1.63.0 >/dev/null
+          export PLAYWRIGHT_MODULE="$tools/node_modules/playwright"
+          export CHROME=$(command -v google-chrome || command -v chromium || true)
+          node .github/compdiff/probe.mjs /apps/launchpad/start esmee.vos 'KVK-demo-2026!' \
+            '.lp-title-widget' '.grid-stack-item:has(.cn-object-list-widget)'
       - name: Upload the compdiff reports
         if: always()
         uses: actions/upload-artifact@v4
