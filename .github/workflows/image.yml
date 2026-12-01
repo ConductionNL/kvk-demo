@@ -15,7 +15,7 @@ on:
       pipelinq_ref: {description: 'Pipelinq commit or branch', required: false, default: ''}
       thematiq_ref: {description: 'thematiq commit or branch (empty: the pinned release)', required: false, default: ''}
       launchpad_ref: {description: 'launchpad commit or branch (empty: the pinned release)', required: false, default: ''}
-      design_system_ref: {description: 'design-system ref for the boards and compdi077600815aea66ba721136ed62bb09222b9fc9b9', required: false, default: ''}
+      design_system_ref: {description: 'design-system ref for the boards and compdiff', required: false, default: ''}
 
 permissions:
   contents: read
@@ -23,13 +23,13 @@ permissions:
 
 env:
   IMAGE: ghcr.io/conductionnl/kvk-demo
-  # Pins for a measurement. Empty keeps the Dockerfil077600815aea66ba721136ed62bb09222b9fc9b9's pin. To measure a
+  # Pins for a measurement. Empty keeps the Dockerfile's pin. To measure a
   # branch, set its line here in a draft pull request (or run the workflow by
   # hand with the inputs) and read the compdiff artifact. See the README.
   OPENREGISTER_REF: ${{ inputs.openregister_ref }}
   DOSSIQ_REF: ${{ inputs.dossiq_ref }}
   PIPELINQ_REF: ${{ inputs.pipelinq_ref }}
-  THEMATIQ_REF: ${{ inputs.thematiq_ref || '077600815aea66ba721136ed62bb09222b9fc9b9' }}
+  THEMATIQ_REF: ${{ inputs.thematiq_ref || '53938bd49afa80ad86fae173557fdf6bdc245e54' }}
   LAUNCHPAD_REF: ${{ inputs.launchpad_ref }}
   DESIGN_SYSTEM_REF: ${{ inputs.design_system_ref || 'main' }}
 
@@ -122,12 +122,12 @@ jobs:
           curl -fs --retry 3 --retry-all-errors --retry-delay 2 http://localhost:8080/login | grep -q KVK
           # The login page takes the logo from the theming stylesheet, not from its HTML.
           # The logo URL answers 404 until a logo is uploaded.
-          curl -fs --retry 3 --retry-all-errors --retry-delay 2 http://localhost:8080/login | grep -q 'apps/theming/them077600815aea66ba721136ed62bb09222b9fc9b9'
+          curl -fs --retry 3 --retry-all-errors --retry-delay 2 http://localhost:8080/login | grep -q 'apps/theming/theme'
           curl -fs --retry 3 --retry-all-errors --retry-delay 2 http://localhost:8080/index.php/apps/theming/image/logo \
               | grep -q '<svg'
           curl -fs --retry 3 --retry-all-errors --retry-delay 2 http://localhost:8080/index.php/apps/theming/image/logoheader \
               | grep -q '<svg'
-          curl -fs --retry 3 --retry-all-errors --retry-delay 2 -u 'sanne.verhoeven:KVK-demo-2026!' -H 'OCS-APIRequest: tru077600815aea66ba721136ed62bb09222b9fc9b9' \
+          curl -fs --retry 3 --retry-all-errors --retry-delay 2 -u 'sanne.verhoeven:KVK-demo-2026!' -H 'OCS-APIRequest: true' \
               http://localhost:8080/ocs/v2.php/cloud/user > /dev/null
 
       - name: Keycloak is the OpenID Connect provider, as KVK-account
@@ -136,7 +136,7 @@ jobs:
           curl -fs --retry 3 --retry-all-errors --retry-delay 2 http://localhost:8082/realms/kvk/.well-known/openid-configuration \
               | grep -q '"issuer":"http://localhost:8082/realms/kvk"'
           curl -fs --retry 3 --retry-all-errors --retry-delay 2 http://localhost:8080/login | grep -o 'alternativeLogins" value="[^"]*' \
-              | cut -077600815aea66ba721136ed62bb09222b9fc9b9'"' -f3 | base64 -d | grep -q 'KVK-account'
+              | cut -d'"' -f3 | base64 -d | grep -q 'KVK-account'
 
       - name: The KvK case types and example cases exist
         run: |
@@ -164,7 +164,7 @@ jobs:
       - name: The demo registers KVK and BRP answer, and Dossiq and Pipelinq find their rows
         run: |
           get() {
-              curl -fs --retry 3 --retry-all-errors --retry-delay 2 -u admin:admin -H 'OCS-APIRequest: tru077600815aea66ba721136ed62bb09222b9fc9b9' "$@"
+              curl -fs --retry 3 --retry-all-errors --retry-delay 2 -u admin:admin -H 'OCS-APIRequest: true' "$@"
           }
           total() { grep -o '"total":[0-9]*' | head -n 1 | cut -d: -f2; }
           kvk=$(get "http://localhost:8080/index.php/apps/openregister/api/objects/kvk/maatschappelijke-activiteit?_limit=1" | total)
@@ -187,11 +187,11 @@ jobs:
 
       - name: News, work instructions and colleagues
         run: |
-          get() { curl -fs --retry 3 --retry-all-errors --retry-delay 2 -u 'sanne.verhoeven:KVK-demo-2026!' -H 'OCS-APIRequest: tru077600815aea66ba721136ed62bb09222b9fc9b9' "$@"; }
+          get() { curl -fs --retry 3 --retry-all-errors --retry-delay 2 -u 'sanne.verhoeven:KVK-demo-2026!' -H 'OCS-APIRequest: true' "$@"; }
           news=$(get http://localhost:8080/index.php/apps/launchpad/api/announcements)
           echo "News Sanne reads: $(echo "$news" | grep -o '"title":"[^"]*"' | tr '\n' ' ')" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "$news" | grep -q 'Storing Mijn KVK verholpen'
-          get -X PROPFIND -H 'Depth: 077600815aea66ba721136ed62bb09222b9fc9b9' "http://localhost:8080/remote.php/dav/files/sanne.verhoeven/Werkinstructies/" | grep -q 'UBO-opgave%202.3.pdf'
+          get -X PROPFIND -H 'Depth: 1' "http://localhost:8080/remote.php/dav/files/sanne.verhoeven/Werkinstructies/" | grep -q 'UBO-opgave%202.3.pdf'
           sharees=$(get "http://localhost:8080/ocs/v2.php/apps/files_sharing/api/v1/sharees?search=open&itemType=file&format=json")
           echo "Sharees for 'open': $sharees" | head -c 300; echo
           if echo "$sharees" | grep -q '"shareWith":"openregister"'; then echo "The service account is offered to colleagues." >&2; exit 1; fi
