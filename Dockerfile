@@ -34,6 +34,9 @@ ARG LAUNCHPAD_VERSION=1.1.29-unstable.20261130102838
 # thematiq development at #2461: the apps menu personal policy (#2458, #2460, #2461) on top of the login widget grid (#2432, #2433, #2436).
 ARG THEMATIQ_REF=c1fd3478566431c76a540408cb02a741bab473b3
 ARG LAUNCHPAD_REF=7db39b9161b9bfafe510b25da3316314328318dc
+# Werkinstructies (learniq) and Besluiten (decidiq): two tiles of board kvk/AppMenu.
+ARG LEARNIQ_REF=46933473b338d5a51f8860dd9dc95ae62a701679
+ARG DECIDIQ_REF=1b169b0b1e97b552f077d6518b0822e2693f7b34
 
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
@@ -56,6 +59,8 @@ RUN --mount=type=secret,id=github_token /build-app.sh dossiq "$DOSSIQ_REF"
 RUN --mount=type=secret,id=github_token /build-app.sh pipelinq "$PIPELINQ_REF"
 RUN --mount=type=secret,id=github_token /build-app.sh thematiq "${THEMATIQ_REF:-v$THEMATIQ_VERSION}"
 RUN --mount=type=secret,id=github_token /build-app.sh launchpad "${LAUNCHPAD_REF:-v$LAUNCHPAD_VERSION}"
+RUN --mount=type=secret,id=github_token /build-app.sh learniq "$LEARNIQ_REF"
+RUN --mount=type=secret,id=github_token /build-app.sh decidiq "$DECIDIQ_REF"
 
 FROM nextcloud:${NEXTCLOUD_VERSION} AS apps
 
@@ -82,6 +87,8 @@ COPY --from=build /usr/src/nextcloud/custom_apps/launchpad /usr/src/nextcloud/cu
 COPY --from=build /usr/src/nextcloud/custom_apps/openregister /usr/src/nextcloud/custom_apps/openregister
 COPY --from=build /usr/src/nextcloud/custom_apps/dossiq /usr/src/nextcloud/custom_apps/dossiq
 COPY --from=build /usr/src/nextcloud/custom_apps/pipelinq /usr/src/nextcloud/custom_apps/pipelinq
+COPY --from=build /usr/src/nextcloud/custom_apps/learniq /usr/src/nextcloud/custom_apps/learniq
+COPY --from=build /usr/src/nextcloud/custom_apps/decidiq /usr/src/nextcloud/custom_apps/decidiq
 
 RUN set -eux; \
     cd /usr/src/nextcloud/custom_apps; \

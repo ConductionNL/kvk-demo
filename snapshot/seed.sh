@@ -25,6 +25,12 @@ occ app:enable user_oidc
 occ app:enable openregister
 occ app:enable dossiq
 occ app:enable pipelinq
+# Werkinstructies (learniq) and Besluiten (decidiq), two tiles of board
+# kvk/AppMenu. Both keep their data in OpenRegister, enabled above. If one
+# cannot be enabled, the demo goes on without its tile.
+for app in learniq decidiq; do
+    occ app:enable "$app" || echo "$app could not be enabled; the demo goes on without it." >&2
+done
 occ app:enable calendar
 occ app:disable firstrunwizard
 # Launchpad is the start page; Nextcloud's own Dashboard would be a second one.
