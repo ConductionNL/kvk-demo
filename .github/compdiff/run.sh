@@ -19,10 +19,15 @@ baseline=${4:-}
 compdiff=$ds/scripts/screens/compdiff
 
 tools=$(mktemp -d)
-npm install --prefix "$tools" --no-save --no-audit --no-fund playwright@1.56.1 >/dev/null
-"$tools/node_modules/.bin/playwright" install --with-deps chromium >/dev/null
+npm install --prefix "$tools" --no-save --no-audit --no-fund playwright@1.63.0 >/dev/null
 export PLAYWRIGHT_MODULE="$tools/node_modules/playwright"
-CHROME=$(node -e "console.log(require(process.env.PLAYWRIGHT_MODULE).chromium.executablePath())")
+# The runner's own Chrome, which has its system libraries; else Playwright's Chromium.
+CHROME=$(command -v google-chrome || command -v google-chrome-stable || command -v chromium || true)
+if [ -z "$CHROME" ]; then
+    "$tools/node_modules/.bin/playwright" install --with-deps chromium >/dev/null
+    CHROME=$(node -e "console.log(require(process.env.PLAYWRIGHT_MODULE).chromium.executablePath())")
+fi
+echo "compdiff browser: $CHROME ($("$CHROME" --version 2>/dev/null))"
 export CHROME
 
 "$compdiff/runall.sh" "$out" "$specs" || true
