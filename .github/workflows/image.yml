@@ -171,6 +171,12 @@ jobs:
           test "${cases:-0}" -ge 10
           test "${sanne:-0}" -ge 1
           test "${clients:-0}" -ge 1
+          # Board kvk/LpTeamLead 'Termijnen in gevaar' (launchpad object-list: open, not draft, deadline <= today+7d,
+          # deadline ascending, 6 rows): list what Ruud would see, so a row count that differs from the board is explainable.
+          curl -fs --retry 3 --retry-all-errors --retry-delay 2 -u 'ruud.hofstede:KVK-demo-2026!' \
+              "http://localhost:8080/index.php/apps/openregister/api/objects/dossiq/case?_limit=200" \
+              | jq -r --arg lim "$(date -u -d '+7 days' +%F)" '[.results[] | select((.isFinalStatus != true) and (.isDraft != true) and (.statusHiddenInLists != true) and (.deadline != null) and ((.deadline | tostring | .[0:10]) <= $lim))] | sort_by(.deadline) | .[] | "\(.identifier) deadline \(.deadline) status \(.statusName // .status) assignee \(.assignee)"' \
+              | sed 's/^/Termijnen in gevaar candidate: /' | tee -a "$GITHUB_STEP_SUMMARY" || echo "Termijnen in gevaar listing failed"
 
       - name: The demo registers KVK and BRP answer, and Dossiq and Pipelinq find their rows
         run: |
