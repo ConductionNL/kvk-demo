@@ -31,9 +31,9 @@ ARG PIPELINQ_REF=2352c6abe4d4d2cb3c28298d07c74eec785f1190
 # 20261201071538 or later: thematiq no longer loads its vendor/ at runtime, so Mail can run next to it.
 ARG THEMATIQ_VERSION=1.2.55-unstable.20261201071538
 ARG LAUNCHPAD_VERSION=1.1.29-unstable.20261130102838
-# thematiq development 4570d1c (#2437 band, #2450 ground widgets); draft measurement for kvk-LpStart.
-ARG THEMATIQ_REF=7fe9c71cba0a3ae493c05d1986b4fbd57a94bb2a
-ARG LAUNCHPAD_REF=d97483da97c19023224277b1c93578801b86f3b5
+# thematiq + launchpad development heads (incl. #2468 band, launchpad #2921/#2927); draft measurement for kvk-LpStart.
+ARG THEMATIQ_REF=dedcae131f912a8e9dcad13a69a58b0a7f792e1d
+ARG LAUNCHPAD_REF=9036a23b547bb2a65f94014ecabcfbb829b6fd3f
 
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
