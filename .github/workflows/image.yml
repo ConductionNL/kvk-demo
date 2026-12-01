@@ -220,6 +220,8 @@ jobs:
       - name: Pixel measure (compdiff) of the KvK boards
         continue-on-error: true
         env:
+          # The demo's times as a Dutch reader sees them (agenda 09:30, not the runner's UTC 08:30).
+          TZ: Europe/Amsterdam
           COMPDIFF_USER: sanne.verhoeven
           COMPDIFF_PASSWORD: KVK-demo-2026!
           COMPDIFF_TEAMLEAD_USER: ruud.hofstede
