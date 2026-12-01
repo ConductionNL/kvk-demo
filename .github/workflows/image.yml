@@ -27,7 +27,7 @@ env:
   # branch, set its line here in a draft pull request (or run the workflow by
   # hand with the inputs) and read the compdiff artifact. See the README.
   OPENREGISTER_REF: ${{ inputs.openregister_ref }}
-  DOSSIQ_REF: ${{ inputs.dossiq_ref }}
+  DOSSIQ_REF: ${{ inputs.dossiq_ref || '9b82e0c45d366c3ce6a9e2dae8137c9cda643d47' }}
   PIPELINQ_REF: ${{ inputs.pipelinq_ref }}
   THEMATIQ_REF: ${{ inputs.thematiq_ref || '949beba5832606c773b5e4524316bb6a7c46ea0a' }}
   LAUNCHPAD_REF: ${{ inputs.launchpad_ref }}
