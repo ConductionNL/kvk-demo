@@ -32,8 +32,8 @@ ARG PIPELINQ_REF=2352c6abe4d4d2cb3c28298d07c74eec785f1190
 ARG THEMATIQ_VERSION=1.2.55-unstable.20261201071538
 ARG LAUNCHPAD_VERSION=1.1.29-unstable.20261130102838
 # thematiq bdf11bb (#2442, contains 08bad14 #2438 login widget grid); launchpad 30b6a2f (#2904).
-ARG THEMATIQ_REF=7c2dc32235b65f5c2f8e3b4c5ae68458a3870756
-ARG LAUNCHPAD_REF=71b00d686987e3890be12cd4ea094905f00031b9
+ARG THEMATIQ_REF=5324152394148f964385eda21957ce877a9583de
+ARG LAUNCHPAD_REF=092b21d1a4a6bbc81ca1c027eda6df1d3bc226b8
 
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
