@@ -60,11 +60,15 @@ RUN --mount=type=secret,id=github_token /build-app.sh launchpad "${LAUNCHPAD_REF
 FROM nextcloud:${NEXTCLOUD_VERSION} AS apps
 
 ARG USER_OIDC_VERSION=8.13.0
+# Agenda is pinned in the top bar (board kvk/Header) and holds the balie appointments.
+ARG CALENDAR_VERSION=6.7.0
 
 RUN set -eux; \
     cd /usr/src/nextcloud/custom_apps; \
     curl -fsSL "https://github.com/nextcloud-releases/user_oidc/releases/download/v${USER_OIDC_VERSION}/user_oidc-v${USER_OIDC_VERSION}.tar.gz" | tar -xz; \
-    test -f user_oidc/appinfo/info.xml
+    curl -fsSL "https://github.com/nextcloud-releases/calendar/releases/download/v${CALENDAR_VERSION}/calendar-v${CALENDAR_VERSION}.tar.gz" | tar -xz; \
+    test -f user_oidc/appinfo/info.xml; \
+    test -f calendar/appinfo/info.xml
 
 COPY --from=build /usr/src/nextcloud/custom_apps/thematiq /usr/src/nextcloud/custom_apps/thematiq
 COPY --from=build /usr/src/nextcloud/custom_apps/launchpad /usr/src/nextcloud/custom_apps/launchpad

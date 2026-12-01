@@ -25,7 +25,10 @@ occ app:enable user_oidc
 occ app:enable openregister
 occ app:enable dossiq
 occ app:enable pipelinq
+occ app:enable calendar
 occ app:disable firstrunwizard
+# Launchpad is the start page; Nextcloud's own Dashboard would be a second one.
+occ app:disable dashboard
 # Mail, for the Mail tab and the Postbus widget. The stack has no mail server,
 # so there are no mailboxes: a colleague adds their own account. Mail comes
 # from the app store; a build that cannot reach it goes on without Mail.
@@ -59,14 +62,48 @@ occ config:app:set thematiq restricted_set_confirmations \
     --value="{\"kvk\":{\"uid\":\"admin\",\"at\":\"2026-11-30T14:37:00Z\"}}"
 occ thematiq:theme:set kvk --sync-core
 # The KVK logo, used with KVK's permission for a hackathon. Thematiq does not
-# ship organisation logos, so the instance uploads them. The login page and
-# the header sit on the dark KVK blue: the white variants go there.
-occ theming:config logo /kvk-logos/logo-wit.svg
-occ theming:config logoheader /kvk-logos/emblem-wit.svg
+# ship organisation logos, so the instance uploads them. The kvk set draws the
+# full wordmark at the start of its white top bar (layout workplace_bar_logo
+# "wordmark", board kvk/Header) and on the white login panel: the coloured
+# logo goes in both places. The organisation's name is the small line over
+# the app's name in the bar.
+occ theming:config logo /kvk-logos/logo.svg
+occ theming:config logoheader /kvk-logos/logo.svg
 occ theming:config favicon /kvk-logos/emblem.svg
-occ theming:config name "KVK"
+occ theming:config name "Kamer van Koophandel"
 occ theming:config slogan "Demo-omgeving, alle gegevens zijn verzonnen"
 occ theming:config url "https://github.com/ConductionNL/kvk-demo"
+
+# The top bar and the apps menu of boards kvk/Header and kvk/AppMenu, for
+# everyone who has not chosen their own: five pinned apps as text tabs, one
+# "Apps" section with each app's purpose, the KVK systems as external apps,
+# and no create row (the boards draw the create button in the bar only).
+occ config:app:set thematiq menu.pinned --value='["launchpad","dossiq","pipelinq","calendar","mail"]'
+occ config:app:set thematiq menu.showCreateRow --value=false
+occ config:app:set thematiq app_menu_config --value='{
+  "groups": [{"title": {"nl": "Apps", "en": "Apps"}, "apps": [
+    {"id": "launchpad", "description": {"nl": "nieuws en mijn werk", "en": "news and my work"}},
+    {"id": "dossiq", "description": {"nl": "zaken Handelsregister", "en": "Business Register cases"}},
+    {"id": "pipelinq", "description": {"nl": "klantcontact KCC", "en": "customer contact centre"}},
+    {"id": "files", "description": {"nl": "documenten en dossiers", "en": "documents and files"}},
+    {"id": "calendar", "description": {"nl": "afspraken en spreekuren", "en": "appointments and office hours"}},
+    {"id": "mail", "description": {"nl": "postbus Handelsregister", "en": "Business Register mailbox"}},
+    {"id": "spreed", "description": {"nl": "overleg met je team", "en": "talk with your team"}},
+    {"id": "learniq", "description": {"nl": "learniq, procedures", "en": "learniq, procedures"}},
+    {"id": "decidiq", "description": {"nl": "decidiq, weigeringen", "en": "decidiq, refusals"}},
+    {"id": "thematiq", "description": {"nl": "thematiq, huisstijl", "en": "thematiq, house style"}},
+    {"id": "contacts", "description": {"nl": "collega'"'"'s en kantoren", "en": "colleagues and offices"}}
+  ]}],
+  "external_title": {"nl": "KVK-systemen", "en": "KVK systems"},
+  "hint": {"nl": "Sleep een app naar de bovenbalk om hem vast te zetten", "en": "Drag an app to the top bar to pin it"},
+  "manage_label": {"nl": "Appmenu instellen", "en": "Set up the apps menu"}
+}'
+occ config:app:set thematiq menu.externalApps --value='[
+  {"id": "handelsregister", "title": "Handelsregister", "payoff": "HR-kernregistratie", "url": "https://www.kvk.nl/zoeken/", "icon": {"library": "building"}, "visible": true, "order": 0},
+  {"id": "mijn-kvk", "title": "Mijn KVK", "payoff": "de klantomgeving", "url": "https://mijn.kvk.nl/", "icon": {"library": "people"}, "visible": true, "order": 1},
+  {"id": "ubo-register", "title": "UBO-register", "payoff": "belanghebbenden", "url": "https://www.kvk.nl/ubo/", "icon": {"library": "key"}, "visible": true, "order": 2},
+  {"id": "deponeringen", "title": "Deponeringen", "payoff": "jaarrekeningen", "url": "https://www.kvk.nl/deponeren/", "icon": {"library": "book"}, "visible": true, "order": 3}
+]'
 
 # The case types: objections and appeals, and the three Handelsregister packages.
 occ dossiq:package:install bezwaar-beroep handelsregister-inschrijving handelsregister-mutaties handelsregister-kwaliteit
@@ -77,6 +114,14 @@ occ dossiq:package:install bezwaar-beroep handelsregister-inschrijving handelsre
 # to the day the demo is viewed.
 OC_PASS="$password" occ openregister:example-set:install kvk --check --password-from-env
 OC_PASS="$password" occ openregister:example-set:install kvk --password-from-env --daily
+
+# The apps menu's first-run tour is marked seen for every account the set made,
+# at the installed thematiq version, so it never covers the menu in the demo.
+thematiq_version=$(occ config:app:get thematiq installed_version)
+occ user:list --output=json | php -r 'foreach (array_keys(json_decode(stream_get_contents(STDIN), true)) as $uid) { echo $uid, "\n"; }' \
+    | while read -r uid; do
+        occ user:setting "$uid" thematiq apps_menu_walkthrough_seen_version "$thematiq_version" </dev/null
+    done
 
 # The set names the CRM groups in Pipelinq's app config: the KCC works the CRM,
 # every colleague reads its parties and contact moments. Pipelinq's background
