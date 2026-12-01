@@ -121,6 +121,25 @@ De images worden volledig in GitHub Actions gebouwd ([.github/workflows/image.ym
 Alles wat KVK-specifiek is, zit in configuratie: de huisstijl in Thematiq, de zaaktypen als Dossiq-pakketten en de
 mensen, bedrijven en zaken in de voorbeeldset. De apps zelf zijn generiek.
 
+## Pixelmeting
+
+Na de smoketest meet de workflow de KvK-borden uit de
+[design-system](https://github.com/ConductionNL/design-system) tegen de draaiende demo, per onderdeel, met
+`scripts/screens/compdiff`. De borden en de gebruikers staan in [.github/compdiff/kvk.tsv](.github/compdiff/kvk.tsv).
+De stap meldt alleen en laat de build niet falen. De samenvatting van de run toont per bord het aantal vlaggen:
+hoog (onderdelen die afwijken, ontbreken of te veel zijn) en midden (knoppen, velden en rijen). Het artefact
+`compdiff-kvk` bevat per bord een rapport (`.md`, `.json`) en de twee schermafdrukken.
+
+Zo meet je je eigen branch:
+
+1. Open een draft pull request op deze repository.
+2. Zet in `.github/workflows/image.yml` onder `env` de pin van je app op je branch of commit, bijvoorbeeld
+   `THEMATIQ_REF: feat/mijn-wijziging`. Leeg houdt de pin uit de Dockerfile. Er zijn pinnen voor `OPENREGISTER_REF`,
+   `DOSSIQ_REF`, `PIPELINQ_REF`, `THEMATIQ_REF`, `LAUNCHPAD_REF` en `DESIGN_SYSTEM_REF`.
+3. Wacht op de run `Image` en lees het artefact `compdiff-kvk`. Sluit de pull request daarna; merge hem niet.
+
+Zonder pull request kan het ook: start de workflow `Image` met de hand (Run workflow) en vul de pinnen in.
+
 ## Licentie
 
 EUPL-1.2, zie [LICENSE](LICENSE). De huisstijl van KVK valt daar niet onder.

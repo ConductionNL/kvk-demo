@@ -9,6 +9,13 @@ on:
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      openregister_ref: {description: 'OpenRegister commit or branch (empty: the Dockerfile pin)', required: false, default: ''}
+      dossiq_ref: {description: 'Dossiq commit or branch', required: false, default: ''}
+      pipelinq_ref: {description: 'Pipelinq commit or branch', required: false, default: ''}
+      thematiq_ref: {description: 'thematiq commit or branch (empty: the pinned release)', required: false, default: ''}
+      launchpad_ref: {description: 'launchpad commit or branch (empty: the pinned release)', required: false, default: ''}
+      design_system_ref: {description: 'design-system ref for the boards and compdiff', required: false, default: ''}
 
 permissions:
   contents: read
@@ -16,6 +23,15 @@ permissions:
 
 env:
   IMAGE: ghcr.io/conductionnl/kvk-demo
+  # Pins for a measurement. Empty keeps the Dockerfile's pin. To measure a
+  # branch, set its line here in a draft pull request (or run the workflow by
+  # hand with the inputs) and read the compdiff artifact. See the README.
+  OPENREGISTER_REF: ${{ inputs.openregister_ref }}
+  DOSSIQ_REF: ${{ inputs.dossiq_ref }}
+  PIPELINQ_REF: ${{ inputs.pipelinq_ref }}
+  THEMATIQ_REF: ${{ inputs.thematiq_ref }}
+  LAUNCHPAD_REF: ${{ inputs.launchpad_ref }}
+  DESIGN_SYSTEM_REF: ${{ inputs.design_system_ref || 'main' }}
 
 jobs:
   image:
@@ -23,6 +39,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
+
+      # A branch is resolved to its commit, so the layer cache never serves an
+      # older build of it. Only the pins that are set become build arguments.
+      - name: Pins
+        id: pins
+        run: |
+          {
+              echo 'args<<EOF'
+              for app in openregister dossiq pipelinq thematiq launchpad; do
+                  var=$(echo "${app}_REF" | tr a-z A-Z)
+                  ref=${!var}
+                  [ -n "$ref" ] || continue
+                  case "$ref" in
+                  v*) commit=$ref ;;
+                  *) commit=$(git ls-remote "https://github.com/ConductionNL/$app" "refs/heads/$ref" | cut -f1)
+                     commit=${commit:-$ref} ;;
+                  esac
+                  echo "$var=$commit"
+                  echo "Pinned $app to $ref ($commit)" >> "$GITHUB_STEP_SUMMARY"
+              done
+              echo EOF
+          } >> "$GITHUB_OUTPUT"
 
       # The apps pinned to a commit are built from source here. The layer
       # cache carries that build to the multi-platform push below.
@@ -33,6 +71,7 @@ jobs:
           target: apps
           load: true
           tags: kvk-demo-apps
+          build-args: ${{ steps.pins.outputs.args }}
           secrets: github_token=${{ secrets.GITHUB_TOKEN }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
@@ -57,6 +96,7 @@ jobs:
           target: nextcloud
           load: true
           tags: ${{ env.IMAGE }}:latest
+          build-args: ${{ steps.pins.outputs.args }}
           secrets: github_token=${{ secrets.GITHUB_TOKEN }}
           cache-from: type=gha
 
@@ -161,6 +201,31 @@ jobs:
       - name: The kvk token set is applied
         run: docker compose exec -T -u www-data nextcloud php occ config:app:get thematiq token_set | grep -x kvk
 
+      # The pixel measure: each KvK board against the running demo, with
+      # design-system's compdiff. It reports and does not fail yet: the KvK
+      # pages are still being brought to their boards.
+      - uses: actions/checkout@v4
+        with:
+          repository: ConductionNL/design-system
+          ref: ${{ env.DESIGN_SYSTEM_REF }}
+          path: design-system
+      - name: Pixel measure (compdiff) of the KvK boards
+        continue-on-error: true
+        env:
+          COMPDIFF_USER: sanne.verhoeven
+          COMPDIFF_PASSWORD: KVK-demo-2026!
+          COMPDIFF_TEAMLEAD_USER: ruud.hofstede
+          COMPDIFF_TEAMLEAD_PASSWORD: KVK-demo-2026!
+          COMPDIFF_SKIP_FIRST_RUN: dossiq,pipelinq,launchpad,openregister
+        run: .github/compdiff/run.sh design-system .github/compdiff/kvk.tsv compdiff-out
+      - name: Upload the compdiff reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compdiff-kvk
+          path: compdiff-out/
+          if-no-files-found: ignore
+
       - name: Logs
         if: failure()
         run: docker compose logs
@@ -214,6 +279,7 @@ jobs:
           target: nextcloud
           platforms: linux/amd64,linux/arm64
           push: true
+          build-args: ${{ steps.pins.outputs.args }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           secrets: github_token=${{ secrets.GITHUB_TOKEN }}
