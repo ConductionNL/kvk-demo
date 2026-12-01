@@ -128,6 +128,17 @@ occ user:list --output=json | php -r 'foreach (array_keys(json_decode(stream_get
         occ user:setting "$uid" thematiq apps_menu_walkthrough_seen_version "$thematiq_version" </dev/null
     done
 
+# Three unread notifications for Sanne, so the bell in the top bar carries its
+# badge as board kvk/Header draws it. Through the notifications app's admin
+# command; a release without it leaves the bell empty, the seed goes on.
+for msg in \
+    "Nieuwe zaak in de werkvoorraad: HR-2026-0411 Inschrijving Zonnepark Rijnvelden B.V." \
+    "Termijn HR-2026-0380 verloopt over 3 dagen" \
+    "Esmée Vos (KCC) vraagt je terug te bellen over HR-2026-0412"; do
+    occ notification:generate sanne.verhoeven "$msg" </dev/null \
+        || echo "Could not notify sanne.verhoeven; the bell stays empty." >&2
+done
+
 # The set names the CRM groups in Pipelinq's app config: the KCC works the CRM,
 # every colleague reads its parties and contact moments. Pipelinq's background
 # job writes them into the register access; run it now so the snapshot has them.
