@@ -32,8 +32,8 @@ ARG PIPELINQ_REF=2352c6abe4d4d2cb3c28298d07c74eec785f1190
 ARG THEMATIQ_VERSION=1.2.55-unstable.20261201071538
 ARG LAUNCHPAD_VERSION=1.1.29-unstable.20261130102838
 # thematiq development 4570d1c (#2437 band, #2450 ground widgets); draft measurement for kvk-LpStart.
-ARG THEMATIQ_REF=bcddb79ada50ecd58618890cdba4640b9bb72d6d
-ARG LAUNCHPAD_REF=a4805a12538efab158afa844b213fa1041e5e950
+ARG THEMATIQ_REF=52097fadf3b9a038b1d06416eff4ac8b85a0812d
+ARG LAUNCHPAD_REF=84d9bed4ca16962e1d2c796a1a9ca0c8da2ac7d5
 
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
