@@ -32,7 +32,7 @@ ARG PIPELINQ_REF=2352c6abe4d4d2cb3c28298d07c74eec785f1190
 ARG THEMATIQ_VERSION=1.2.55-unstable.20261201071538
 ARG LAUNCHPAD_VERSION=1.1.29-unstable.20261130102838
 # thematiq development at #2461: the apps menu personal policy (#2458, #2460, #2461) on top of the login widget grid (#2432, #2433, #2436).
-ARG THEMATIQ_REF=878f772c35197afb7b22d9adcfef8c51d9c1c442
+ARG THEMATIQ_REF=fecb0919158f5024a80e8677c9949e962bfb804b
 ARG LAUNCHPAD_REF=2a9f5a4c0cacbde306d4f2950e4d4c0c3da1fa75
 
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
