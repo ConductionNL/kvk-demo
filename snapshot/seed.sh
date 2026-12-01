@@ -26,7 +26,22 @@ occ app:enable openregister
 occ app:enable dossiq
 occ app:enable pipelinq
 occ app:disable firstrunwizard
+# Mail, for the Mail tab and the Postbus widget. The stack has no mail server,
+# so there are no mailboxes: a colleague adds their own account. Mail comes
+# from the app store; a build that cannot reach it goes on without Mail.
+occ app:install mail || occ app:install mail || echo "Mail could not be installed from the app store; the demo goes on without it." >&2
 occ background:cron
+
+# A new account starts with the demo's work instructions in Werkinstructies, not
+# with Nextcloud's sample files, so "Recente bestanden" shows KVK documents.
+# Set before the example set makes the accounts: a home folder is filled once.
+occ config:system:set skeletondirectory --value=/opt/kvk-demo/skeleton
+occ config:system:set templatedirectory --value=''
+
+# People pickers and the colleague finder list the colleagues of your own
+# groups. The staff share kvk-medewerkers; the service accounts (admin,
+# openregister) are in none of the staff's groups, so they are not offered.
+occ config:app:set core shareapi_restrict_user_enumeration_to_group --value=yes
 
 # Dutch by default; every user can switch to English in their personal settings.
 occ config:system:set default_language --value=nl
@@ -88,6 +103,106 @@ fi
 # the chosen start of the cast members it is for. Launchpad data, on the
 # accounts the example set made above; it creates or changes none.
 occ launchpad:demo:load --seed kvk-boards
+
+# The steps below go through the apps' own APIs, as an administrator, on a web
+# server that lives for this seed only.
+setpriv --reuid=www-data --regid=www-data --init-groups php -S 127.0.0.1:8099 -t /usr/src/nextcloud >/tmp/php-server.log 2>&1 &
+server=$!
+base=http://127.0.0.1:8099/index.php
+api() { curl -sS --fail-with-body -u admin:admin -H 'OCS-APIRequest: true' -H 'Content-Type: application/json' "$@"; }
+tries=0
+until curl -fs http://127.0.0.1:8099/status.php >/dev/null; do
+    tries=$((tries + 1)); [ "$tries" -lt 30 ] || { cat /tmp/php-server.log >&2; exit 1; }; sleep 1
+done
+
+# Only the KvK case types. Dossiq also installs its automatic packages and its
+# register's own demo types (municipal procedures, the English demo caseload)
+# on every instance. They do not belong in a KVK stack, so every case type the
+# four packages above do not ship is purged, with the cases of those types.
+# What stays: the case types in the packages' case-type.json, by id or identifier.
+packages="bezwaar-beroep handelsregister-inschrijving handelsregister-mutaties handelsregister-kwaliteit"
+php -r 'foreach (array_slice($argv, 1) as $p) { foreach (json_decode(file_get_contents("custom_apps/dossiq/lib/Settings/packages/$p/case-type.json"), true)["caseType"] as $t) { echo $t["id"], "\n", $t["identifier"], "\n"; } }' \
+    $packages > /tmp/keep-case-types
+# Every object of one schema, one JSON listing per line.
+listing() {
+    page=1
+    while :; do
+        rows=$(api "$base/apps/openregister/api/objects/dossiq/$1?_limit=200&_page=$page")
+        echo "$rows" | php -r 'exit(count(json_decode(stream_get_contents(STDIN), true)["results"] ?? []) > 0 ? 0 : 1);' || break
+        echo "$rows" | php -r 'echo json_encode(json_decode(stream_get_contents(STDIN), true)["results"]), "\n";'
+        page=$((page + 1))
+        [ "$page" -le 50 ] || { echo "More than 50 pages of $1." >&2; exit 1; }
+    done
+}
+listing caseType > /tmp/case-types.jsonl
+listing case > /tmp/cases.jsonl
+# Prints "type <uuid>" for each case type not kept and "case <uuid>" for each case of those types.
+cat > /tmp/prune.php <<'PHP'
+<?php
+$keep = array_flip(file($argv[1], FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES));
+$rows = static fn (string $file): array => array_merge([], ...array_map(static fn (string $l): array => json_decode($l, true), file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES)));
+$id = static fn ($r): string => is_array($r) ? (string) ($r['id'] ?? $r['@self']['id'] ?? $r['uuid'] ?? '') : (string) $r;
+$kept = [];
+$drop = [];
+foreach ($rows($argv[2]) as $type) {
+    if (isset($keep[$id($type)]) || isset($keep[(string) ($type['identifier'] ?? '')])) {
+        $kept[$id($type)] = true;
+    } else {
+        $drop[] = 'type ' . $id($type);
+    }
+}
+if (count($kept) < 23) {
+    fwrite(STDERR, 'Only ' . count($kept) . " KvK case types found; nothing purged.\n");
+    exit(1);
+}
+foreach ($rows($argv[3]) as $case) {
+    $type = $id($case['caseType'] ?? '');
+    if ($type !== '' && isset($kept[$type]) === false) {
+        $drop[] = 'case ' . $id($case);
+    }
+}
+fwrite(STDERR, count($kept) . ' case types kept, ' . count($drop) . " case types and cases purged.\n");
+echo implode("\n", array_filter($drop, static fn (string $line): bool => preg_match('/^(type|case) \S+$/', $line) === 1)), "\n";
+PHP
+php /tmp/prune.php /tmp/keep-case-types /tmp/case-types.jsonl /tmp/cases.jsonl > /tmp/purge
+# Dossiq deletes a case type only when it is a draft that no case uses
+# (CaseTypeDeleteGuard, which then takes its status types along): the cases
+# go first, then each case type is set back to draft and purged.
+cases=$(sed -n 's/^case //p' /tmp/purge)
+types=$(sed -n 's/^type //p' /tmp/purge)
+if [ -n "$cases" ]; then
+    # shellcheck disable=SC2086
+    occ openregister:objects:purge --force --apply $cases
+fi
+for type in $types; do
+    api -X PATCH "$base/apps/openregister/api/objects/dossiq/caseType/$type" -d '{"isDraft": true}' >/dev/null
+done
+if [ -n "$types" ]; then
+    # shellcheck disable=SC2086
+    occ openregister:objects:purge --force --apply $types
+fi
+
+# The intranet news of board LpStart, for every colleague.
+# Launchpad needs a "Show until": a year, so the image's news stays up.
+show_until=$(date -u -d '+1 year' +%Y-%m-%dT00:00:00Z)
+announce() {
+    response=$(api -X POST "$base/apps/launchpad/api/announcements" -d "$(php -r 'echo json_encode(["kind" => "news", "category" => $argv[1], "title" => $argv[2], "body" => $argv[3], "targetGroups" => ["kvk-medewerkers"], "publishAt" => $argv[4], "expiresAt" => $argv[5]]);' "$@" "$show_until")") \
+        || { echo "Launchpad refused the news item \"$2\": $response" >&2; exit 1; }
+    uuid=$(echo "$response" | php -r 'echo json_decode(stream_get_contents(STDIN), true)["uuid"] ?? "";')
+    [ -n "$uuid" ] || { echo "Launchpad did not take the news item: $2" >&2; exit 1; }
+    api -X POST "$base/apps/launchpad/api/announcements/$uuid/publish" >/dev/null
+}
+announce Facilitair "Balie Utrecht op zaterdag 5 december open" \
+    "Extra afspraken voor starters die per 1 januari beginnen. Wie wil meedraaien, meldt zich bij Ruud." \
+    "$(date -u -d '-3 days' +%Y-%m-%dT09:00:00Z)"
+announce IT "Storing Mijn KVK verholpen" \
+    "Opgaven van zondagmiddag zijn alsnog binnengekomen. Ze staan in de werkvoorraad met de oorspronkelijke ontvangstdatum." \
+    "$(date -u -d '-1 day' +%Y-%m-%dT16:20:00Z)"
+announce Handelsregister "Nieuwe werkinstructie UBO-opgave vanaf 1 december" \
+    "Een opgave zonder aanvulling gaat na de termijn naar de Minister van Financiën. De stappen en de brieven zijn aangepast. De werkinstructie staat in Werkinstructies." \
+    "$(date -u +%Y-%m-%dT07:15:00Z)"
+
+kill "$server"
 
 # Keycloak runs on plain http on localhost. The provider itself is registered
 # on the first start: user_oidc encrypts its client secret with the instance secret.

@@ -25,11 +25,12 @@ FROM --platform=$BUILDPLATFORM composer:2 AS composer
 # is the same on every CPU, so it runs once, on the platform of the builder.
 FROM --platform=$BUILDPLATFORM nextcloud:${NEXTCLOUD_VERSION} AS build
 
-ARG OPENREGISTER_REF=23b20142e626baa2eb8533a18b3fe27b3bcc9432
-ARG DOSSIQ_REF=cb9ca68b492b6c401d01a09ed36a6cb4b72b8abd
+ARG OPENREGISTER_REF=c33b0ee615b903328abbcb95c90d0b546c02a8e9
+ARG DOSSIQ_REF=910784217b293b7f0a44486dafe87567ae180b35
 ARG PIPELINQ_REF=2352c6abe4d4d2cb3c28298d07c74eec785f1190
+# 20261201071538 or later: thematiq no longer loads its vendor/ at runtime, so Mail can run next to it.
 ARG THEMATIQ_VERSION=1.2.55-unstable.20261201071538
-ARG LAUNCHPAD_VERSION=1.1.29-unstable.20261201063911
+ARG LAUNCHPAD_VERSION=1.1.29-unstable.20261130102838
 ARG THEMATIQ_REF=
 ARG LAUNCHPAD_REF=812bbd4e05f765e80800ee22de3e9d7bfbc1b4af
 
@@ -89,6 +90,8 @@ RUN set -eux; \
 
 COPY image/apache.conf /etc/apache2/conf-enabled/kvk-demo.conf
 COPY image/kvk-demo.config.php /usr/src/nextcloud/config/
+# What a new account finds in its files: the demo's work instructions.
+COPY --chown=www-data:www-data snapshot/skeleton/ /opt/kvk-demo/skeleton/
 COPY --chmod=0755 image/entrypoint.sh /kvk-demo-entrypoint.sh
 
 WORKDIR /usr/src/nextcloud

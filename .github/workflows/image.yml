@@ -114,6 +114,7 @@ jobs:
           for app in thematiq launchpad user_oidc openregister dossiq pipelinq; do
               occ app:list --enabled | grep -E "^\s+- $app:"
           done
+          if occ app:list --enabled | grep -qE "^\s+- mail:"; then echo "Mail: enabled" >> "$GITHUB_STEP_SUMMARY"; else echo "Mail: not installed (app store unreachable at build time)" >> "$GITHUB_STEP_SUMMARY"; fi
           occ config:system:get default_language | grep -x nl
           occ config:system:get defaultapp | grep -x launchpad
           occ user:info sanne.verhoeven
@@ -129,13 +130,13 @@ jobs:
           curl -fs --retry 3 --retry-all-errors --retry-delay 2 -u 'sanne.verhoeven:KVK-demo-2026!' -H 'OCS-APIRequest: true' \
               http://localhost:8080/ocs/v2.php/cloud/user > /dev/null
 
-      - name: Keycloak is the OpenID Connect provider
+      - name: Keycloak is the OpenID Connect provider, as KVK-account
         run: |
-          docker compose exec -T -u www-data nextcloud php occ user_oidc:provider | grep -q Keycloak
+          docker compose exec -T -u www-data nextcloud php occ user_oidc:provider | grep -q KVK-account
           curl -fs --retry 3 --retry-all-errors --retry-delay 2 http://localhost:8082/realms/kvk/.well-known/openid-configuration \
               | grep -q '"issuer":"http://localhost:8082/realms/kvk"'
           curl -fs --retry 3 --retry-all-errors --retry-delay 2 http://localhost:8080/login | grep -o 'alternativeLogins" value="[^"]*' \
-              | cut -d'"' -f3 | base64 -d | grep -q 'Inloggen met Keycloak'
+              | cut -d'"' -f3 | base64 -d | grep -q 'KVK-account'
 
       - name: The KvK case types and example cases exist
         run: |
@@ -152,6 +153,10 @@ jobs:
           echo "Case types: $case_types, cases: $cases (Sanne reads $sanne), leads: $leads, Pipelinq clients Sanne reads: $clients" | tee -a "$GITHUB_STEP_SUMMARY"
           docker compose exec -T -u www-data nextcloud php occ dossiq:package:install --list | tee -a "$GITHUB_STEP_SUMMARY"
           test "${case_types:-0}" -ge 5
+          # Only the case types of the four KvK packages: no municipal or English demo types.
+          shipped=$(docker compose exec -T nextcloud php -r 'foreach (["bezwaar-beroep", "handelsregister-inschrijving", "handelsregister-mutaties", "handelsregister-kwaliteit"] as $p) { $n = ($n ?? 0) + count(json_decode(file_get_contents("custom_apps/dossiq/lib/Settings/packages/$p/case-type.json"), true)["caseType"]); } echo $n;')
+          echo "Case types the KvK packages ship: $shipped" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$case_types" -eq "$shipped"
           test "${cases:-0}" -ge 10
           test "${sanne:-0}" -ge 1
           test "${clients:-0}" -ge 1
@@ -179,6 +184,17 @@ jobs:
           pipelinq=$(get "http://localhost:8080/index.php/apps/pipelinq/api/kvk/search?q=90733105")
           echo "Pipelinq KVK search: $pipelinq" | head -c 400 | tee -a "$GITHUB_STEP_SUMMARY"; echo
           echo "$pipelinq" | grep -q 'Groenwerk'
+
+      - name: News, work instructions and colleagues
+        run: |
+          get() { curl -fs --retry 3 --retry-all-errors --retry-delay 2 -u 'sanne.verhoeven:KVK-demo-2026!' -H 'OCS-APIRequest: true' "$@"; }
+          news=$(get http://localhost:8080/index.php/apps/launchpad/api/announcements)
+          echo "News Sanne reads: $(echo "$news" | grep -o '"title":"[^"]*"' | tr '\n' ' ')" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "$news" | grep -q 'Storing Mijn KVK verholpen'
+          get -X PROPFIND -H 'Depth: 1' "http://localhost:8080/remote.php/dav/files/sanne.verhoeven/Werkinstructies/" | grep -q 'UBO-opgave%202.3.pdf'
+          sharees=$(get "http://localhost:8080/ocs/v2.php/apps/files_sharing/api/v1/sharees?search=open&itemType=file&format=json")
+          echo "Sharees for 'open': $sharees" | head -c 300; echo
+          if echo "$sharees" | grep -q '"shareWith":"openregister"'; then echo "The service account is offered to colleagues." >&2; exit 1; fi
 
       # Last, so a token set that still waits for an administrator's confirmation
       # does not hide the result of the checks above.
