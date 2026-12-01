@@ -221,6 +221,14 @@ jobs:
           COMPDIFF_KCC_PASSWORD: KVK-demo-2026!
           COMPDIFF_SKIP_FIRST_RUN: dossiq,pipelinq,launchpad,openregister
         run: .github/compdiff/run.sh design-system .github/compdiff/kvk.tsv compdiff-out
+      - name: Chrome DOM dump (temporary, lane PX)
+        continue-on-error: true
+        run: |
+          t=$(mktemp -d); npm install --prefix "$t" --no-save --no-audit --no-fund playwright@1.63.0 >/dev/null
+          export PLAYWRIGHT_MODULE="$t/node_modules/playwright" CHROME=$(command -v google-chrome)
+          node .github/compdiff/chromedump.mjs sanne.verhoeven 'KVK-demo-2026!' '/apps/dossiq/cases?savedView=default:team-queue'
+          node .github/compdiff/chromedump.mjs sanne.verhoeven 'KVK-demo-2026!' /apps/dossiq/cases .app-menu__waffle
+          node .github/compdiff/chromedump.mjs sanne.verhoeven 'KVK-demo-2026!' /apps/launchpad/start
       - name: Upload the compdiff reports
         if: always()
         uses: actions/upload-artifact@v4
