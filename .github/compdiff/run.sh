@@ -34,6 +34,14 @@ export CHROME
 # Why a board was not measured: compdiff writes it to run.log, which only the artifact holds.
 grep -v -e Fontconfig -e '^\s*$' "$out/run.log" 2>/dev/null | grep -iE 'refused|stale|error|matches nothing|no account|timeout' | tail -40 || true
 node "$compdiff/summarize.mjs" "$out" || true
+# Each board's report in the job log too: the artifact cannot be downloaded where the
+# blob host is not reachable (cloud sessions), the job log can.
+for md in "$out"/*.md; do
+    [ -f "$md" ] || continue
+    echo "::group::compdiff report $(basename "$md")"
+    cat "$md"
+    echo "::endgroup::"
+done
 summary=${GITHUB_STEP_SUMMARY:-/dev/null}
 echo "### compdiff: $(basename "$specs" .tsv) boards (design-system $(git -C "$ds" rev-parse --short HEAD))" >> "$summary"
 if [ -n "$baseline" ]; then
