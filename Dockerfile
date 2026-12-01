@@ -11,7 +11,9 @@
 #
 # Every app is pinned. A ref that starts with v is a release package; any other
 # ref is a commit, built from source in the `build` stage. That carries a
-# merged change into the demo before the app's next release.
+# merged change into the demo before the app's next release. thematiq and
+# launchpad are pinned to a release; THEMATIQ_REF or LAUNCHPAD_REF builds a
+# commit or branch instead (the Image workflow's pins, for a measurement).
 
 ARG NEXTCLOUD_VERSION=34.0.6-apache
 
@@ -26,6 +28,10 @@ FROM --platform=$BUILDPLATFORM nextcloud:${NEXTCLOUD_VERSION} AS build
 ARG OPENREGISTER_REF=23b20142e626baa2eb8533a18b3fe27b3bcc9432
 ARG DOSSIQ_REF=cb9ca68b492b6c401d01a09ed36a6cb4b72b8abd
 ARG PIPELINQ_REF=2352c6abe4d4d2cb3c28298d07c74eec785f1190
+ARG THEMATIQ_VERSION=1.2.55-unstable.20261130122644
+ARG LAUNCHPAD_VERSION=1.1.29-unstable.20261130102838
+ARG THEMATIQ_REF=a023b56588af70ecb2f85cc11f8bfc034d5a94e9
+ARG LAUNCHPAD_REF=0daaabad5cbbe1c8fb25ce768a2c34c26bd43af9
 
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
@@ -46,23 +52,20 @@ ENV COMPOSER_ALLOW_SUPERUSER=1
 RUN --mount=type=secret,id=github_token /build-app.sh openregister "$OPENREGISTER_REF"
 RUN --mount=type=secret,id=github_token /build-app.sh dossiq "$DOSSIQ_REF"
 RUN --mount=type=secret,id=github_token /build-app.sh pipelinq "$PIPELINQ_REF"
+RUN --mount=type=secret,id=github_token /build-app.sh thematiq "${THEMATIQ_REF:-v$THEMATIQ_VERSION}"
+RUN --mount=type=secret,id=github_token /build-app.sh launchpad "${LAUNCHPAD_REF:-v$LAUNCHPAD_VERSION}"
 
 FROM nextcloud:${NEXTCLOUD_VERSION} AS apps
 
-ARG THEMATIQ_VERSION=1.2.55-unstable.20261130122644
-ARG LAUNCHPAD_VERSION=1.1.29-unstable.20261201061937
 ARG USER_OIDC_VERSION=8.13.0
 
 RUN set -eux; \
     cd /usr/src/nextcloud/custom_apps; \
-    curl -fsSL "https://github.com/ConductionNL/thematiq/releases/download/v${THEMATIQ_VERSION}/thematiq-${THEMATIQ_VERSION}.tar.gz" | tar -xz; \
-    curl -fsSL "https://github.com/ConductionNL/launchpad/releases/download/v${LAUNCHPAD_VERSION}/launchpad-${LAUNCHPAD_VERSION}.tar.gz" | tar -xz; \
     curl -fsSL "https://github.com/nextcloud-releases/user_oidc/releases/download/v${USER_OIDC_VERSION}/user_oidc-v${USER_OIDC_VERSION}.tar.gz" | tar -xz; \
-    test -f user_oidc/appinfo/info.xml; \
-    test -f thematiq/css/tokens/kvk.css; \
-    test -f launchpad/data/templates/mijn-werkdag.json; \
-    test -f launchpad/data/demo-seed/kvk-boards.json
+    test -f user_oidc/appinfo/info.xml
 
+COPY --from=build /usr/src/nextcloud/custom_apps/thematiq /usr/src/nextcloud/custom_apps/thematiq
+COPY --from=build /usr/src/nextcloud/custom_apps/launchpad /usr/src/nextcloud/custom_apps/launchpad
 COPY --from=build /usr/src/nextcloud/custom_apps/openregister /usr/src/nextcloud/custom_apps/openregister
 COPY --from=build /usr/src/nextcloud/custom_apps/dossiq /usr/src/nextcloud/custom_apps/dossiq
 COPY --from=build /usr/src/nextcloud/custom_apps/pipelinq /usr/src/nextcloud/custom_apps/pipelinq
@@ -72,6 +75,9 @@ RUN set -eux; \
     test -f openregister/lib/Settings/example-sets/kvk.json; \
     test -f dossiq/lib/Settings/example-sets/kvk.json; \
     test -f pipelinq/lib/Settings/example-sets/kvk.json; \
+    test -f thematiq/css/tokens/kvk.css; \
+    test -f launchpad/data/templates/mijn-werkdag.json; \
+    test -f launchpad/data/demo-seed/kvk-boards.json; \
     for package in bezwaar-beroep handelsregister-inschrijving handelsregister-mutaties handelsregister-kwaliteit; do \
         test -d "dossiq/lib/Settings/packages/$package"; \
     done; \
