@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Conduction B.V.
+# SPDX-License-Identifier: EUPL-1.2
+#
+# Measures the demo's boards with design-system's compdiff against the running
+# demo on localhost:8080, one board per row of the specs file.
+#
+#   run.sh <design-system checkout> <specs.tsv> <outdir> [<baseline.json>]
+#
+# Writes the reports (json, md, png) and counts.md to <outdir> and the counts
+# to the step summary. With a baseline it exits 1 when a board's high or
+# medium flag count rises above it (compdiff gate.mjs).
+set -eu
+ds=$(cd "$1" && pwd)
+specs=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")
+mkdir -p "$3"
+out=$(cd "$3" && pwd)
+baseline=${4:-}
+compdiff=$ds/scripts/screens/compdiff
+
+tools=$(mktemp -d)
+npm install --prefix "$tools" --no-save --no-audit --no-fund playwright@1.56.1 >/dev/null
+"$tools/node_modules/.bin/playwright" install --with-deps chromium >/dev/null
+export PLAYWRIGHT_MODULE="$tools/node_modules/playwright"
+CHROME=$(node -e "console.log(require(process.env.PLAYWRIGHT_MODULE).chromium.executablePath())")
+export CHROME
+
+"$compdiff/runall.sh" "$out" "$specs" || true
+node "$compdiff/summarize.mjs" "$out" || true
+summary=${GITHUB_STEP_SUMMARY:-/dev/null}
+echo "### compdiff: $(basename "$specs" .tsv) boards (design-system $(git -C "$ds" rev-parse --short HEAD))" >> "$summary"
+if [ -n "$baseline" ]; then
+    node "$compdiff/gate.mjs" "$out" --baseline "$baseline" --summary "$summary"
+else
+    node "$compdiff/gate.mjs" "$out" --summary "$summary"
+fi
