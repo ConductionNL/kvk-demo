@@ -29,7 +29,7 @@ env:
   OPENREGISTER_REF: ${{ inputs.openregister_ref }}
   DOSSIQ_REF: ${{ inputs.dossiq_ref }}
   PIPELINQ_REF: ${{ inputs.pipelinq_ref }}
-  THEMATIQ_REF: ${{ inputs.thematiq_ref || 'feat/login-aside-board-details' }}
+  THEMATIQ_REF: ${{ inputs.thematiq_ref || '4373c94' }}
   LAUNCHPAD_REF: ${{ inputs.launchpad_ref }}
   DESIGN_SYSTEM_REF: ${{ inputs.design_system_ref || 'main' }}
 
