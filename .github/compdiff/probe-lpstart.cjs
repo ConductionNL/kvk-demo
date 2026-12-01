@@ -3,6 +3,14 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE)
 ;(async () => {
 	const browser = await chromium.launch({ executablePath: process.env.CHROME, args: ['--no-sandbox'] })
 	const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+	const nets = []
+	page.on('response', async (r) => {
+		if (/attention/i.test(r.url())) {
+			let body = ''
+			try { body = (await r.text()).slice(0, 1500) } catch (e) { body = 'unreadable ' + e.message }
+			nets.push({ url: r.url(), status: r.status(), body })
+		}
+	})
 	await page.goto('http://localhost:8080/login')
 	await page.fill('#user', process.env.COMPDIFF_USER)
 	await page.fill('#password', process.env.COMPDIFF_PASSWORD)
@@ -28,9 +36,11 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE)
 			agendaRows: rows,
 			agendaTime: pick('.calendar-widget__agenda-time', ['width', 'flex', 'font-size']),
 			objectListRow: [...document.querySelectorAll('.cn-object-list-widget tr, [class*=object-list] tr')].slice(0, 2).map((el) => el.outerHTML.slice(0, 500)),
+			attentionWidget: [...document.querySelectorAll('[data-testid=attention-widget]')].map((el) => el.outerHTML.slice(0, 1500)),
 			attentionRow: [...document.querySelectorAll('[class*=attention] li, [class*=attention] a')].slice(0, 2).map((el) => el.outerHTML.slice(0, 500)),
 		}
 	})
+	out.attentionNet = nets
 	console.log(JSON.stringify(out, null, 1))
 	await browser.close()
 })().catch((e) => { console.log('probe failed', e.message); process.exit(0) })
