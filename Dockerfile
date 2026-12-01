@@ -33,7 +33,7 @@ ARG THEMATIQ_VERSION=1.2.55-unstable.20261201071538
 ARG LAUNCHPAD_VERSION=1.1.29-unstable.20261130102838
 # thematiq bdf11bb (#2442, contains 08bad14 #2438 login widget grid); launchpad 30b6a2f (#2904).
 ARG THEMATIQ_REF=e1a8bfe364f690e82812af101d86de2f701f22c2
-ARG LAUNCHPAD_REF=30b6a2fd455c4480a668cd97da11be77aacd6e01
+ARG LAUNCHPAD_REF=eae2df58563439824390fb173a490e128ab3d0cd
 
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
