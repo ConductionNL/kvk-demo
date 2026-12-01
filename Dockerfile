@@ -25,25 +25,15 @@ FROM --platform=$BUILDPLATFORM composer:2 AS composer
 # is the same on every CPU, so it runs once, on the platform of the builder.
 FROM --platform=$BUILDPLATFORM nextcloud:${NEXTCLOUD_VERSION} AS build
 
-<<<<<<< HEAD
 ARG OPENREGISTER_REF=f5b03f3b652eecccc542f3274c747d8e197792cc
-ARG DOSSIQ_REF=8e30d76ff0fea744515a3deba06f37694d4b1f97
-=======
-ARG OPENREGISTER_REF=e62d5c21a6204ecdb8729e2a9571b5065a918e3c
 ARG DOSSIQ_REF=e22046ab11373a876c7f172440ecf11cdf475c08
->>>>>>> origin/main
 ARG PIPELINQ_REF=b9524eadf1fdc0f019af15ed032e0aa73133428b
 # 20261201071538 or later: thematiq no longer loads its vendor/ at runtime, so Mail can run next to it.
 ARG THEMATIQ_VERSION=1.2.55-unstable.20261201071538
 ARG LAUNCHPAD_VERSION=1.1.29-unstable.20261130102838
 # thematiq development at #2461: the apps menu personal policy (#2458, #2460, #2461) on top of the login widget grid (#2432, #2433, #2436).
-<<<<<<< HEAD
-ARG THEMATIQ_REF=704c1e6da46fa364d3278bf9db310f9be2f12545
-ARG LAUNCHPAD_REF=722ccd5c9df865088b1db02cb1035ee71b6baf14
-=======
 ARG THEMATIQ_REF=943356e69ce36209c5f3836677cfa7c10e6abadc
 ARG LAUNCHPAD_REF=722ccd5c9df865088b1db02cb1035ee71b6baf14
->>>>>>> origin/main
 
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
