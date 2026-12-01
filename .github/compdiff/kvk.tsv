@@ -2,6 +2,6 @@ kvk-Header	/apps/dossiq/cases	--ds	kvk	--chrome
 kvk-Sidebar	/apps/dossiq/cases?savedView=default:werkvoorraad	--ds	kvk	--chrome	--live-region	#app-navigation-vue
 kvk-AppMenu	/apps/dossiq/cases	--ds	kvk	--chrome	--ignore	#app-content|#app-content-vue	--steps	[{"click":".app-menu__waffle"},{"wait":1500},{"clickIf":".cn-walkthrough__close"},{"wait":800}]
 kvk-SignIn	/login	--ds	kvk	--login	none
-kvk-Dashboard	/apps/launchpad/start	--ds	kvk
+kvk-Dashboard	/apps/launchpad/start	--ds	kvk	--login	kcc
 kvk-LpStart	/apps/launchpad/start	--ds	kvk
 kvk-LpTeamLead	/apps/launchpad/start	--ds	kvk	--login	teamlead

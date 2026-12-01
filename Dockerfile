@@ -33,7 +33,7 @@ ARG THEMATIQ_VERSION=1.2.55-unstable.20261201071538
 ARG LAUNCHPAD_VERSION=1.1.29-unstable.20261130102838
 # thematiq development 41ab91c (#2472 row mark padding, contains daa77e5 #2467); launchpad development e7af792 (nextcloud-vue 2.283.0: kcc rowMark #2931 + pager false #2934).
 ARG THEMATIQ_REF=41ab91c7c38acbb56d09d31265ce5083b656df6b
-ARG LAUNCHPAD_REF=e7af792dc5f2d06369d2f90b1560a4918165a52b
+ARG LAUNCHPAD_REF=d68a8f07a0d6ec105130431a57c51522dff41afb
 
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
