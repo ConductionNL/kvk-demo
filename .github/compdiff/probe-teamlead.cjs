@@ -35,6 +35,15 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE)
 			h1s,
 			html: w ? w.outerHTML.slice(0, 3000) : 'none',
 			scrollW: document.documentElement.scrollWidth,
+			news: (() => {
+				const c = [...document.querySelectorAll('.announcements-widget--cards > *, .announcements-widget article')][0]
+				const out = []
+				for (let a = c; a && out.length < 10; a = a.parentElement) {
+					const cs = getComputedStyle(a); const r = a.getBoundingClientRect()
+					out.push({ cls: String(a.className).slice(0, 90), rect: [r.x, r.y, r.width, r.height].map((v) => Math.round(v * 10) / 10), padding: cs.padding, margin: cs.margin, border: cs.borderWidth, gap: cs.gap })
+				}
+				return out
+			})(),
 		}
 	})
 	console.log(JSON.stringify(out, null, 1))
