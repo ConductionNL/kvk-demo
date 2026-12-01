@@ -229,7 +229,7 @@ jobs:
           export PLAYWRIGHT_MODULE="$tools/node_modules/playwright"
           export CHROME=$(command -v google-chrome || command -v chromium || true)
           node .github/compdiff/probe.mjs /apps/launchpad/start esmee.vos 'KVK-demo-2026!' \
-            '.lp-title-widget' '.grid-stack-item:has(.cn-object-list-widget)'
+            '.grid-stack-item:has(.lp-title-widget)' '.grid-stack-item:has(.cn-object-list-widget)'
       - name: Upload the compdiff reports
         if: always()
         uses: actions/upload-artifact@v4
