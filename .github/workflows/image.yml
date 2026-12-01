@@ -26,10 +26,10 @@ env:
   # Pins for a measurement. Empty keeps the Dockerfile's pin. To measure a
   # branch, set its line here in a draft pull request (or run the workflow by
   # hand with the inputs) and read the compdiff artifact. See the README.
-  OPENREGISTER_REF: ${{ inputs.openregister_ref }}
+  OPENREGISTER_REF: ${{ inputs.openregister_ref || '29416dd7a5ee567548692d7edd7fd94fbf265da5' }}
   DOSSIQ_REF: ${{ inputs.dossiq_ref }}
   PIPELINQ_REF: ${{ inputs.pipelinq_ref }}
-  THEMATIQ_REF: ${{ inputs.thematiq_ref }}
+  THEMATIQ_REF: ${{ inputs.thematiq_ref || '949beba5832606c773b5e4524316bb6a7c46ea0a' }}
   LAUNCHPAD_REF: ${{ inputs.launchpad_ref }}
   DESIGN_SYSTEM_REF: ${{ inputs.design_system_ref || 'main' }}
 
