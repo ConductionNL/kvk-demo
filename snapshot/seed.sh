@@ -163,6 +163,16 @@ until curl -fs http://127.0.0.1:8099/status.php >/dev/null; do
     tries=$((tries + 1)); [ "$tries" -lt 30 ] || { cat /tmp/php-server.log >&2; exit 1; }; sleep 1
 done
 
+# Nextcloud fills a home folder from the skeleton at the first sign-in. Sign
+# every colleague of the cast in once, over WebDAV, so the work instructions are
+# in Werkinstructies before anyone opens the demo and "Recente bestanden"
+# (recommendations: recently changed files) is not empty on the first visit.
+php -r 'foreach (json_decode(file_get_contents("custom_apps/openregister/lib/Settings/example-sets/kvk.json"), true)["cast"]["people"] as $p) { if (isset($p["uid"]) === true) { echo $p["uid"], "\n"; } }' \
+    | while read -r uid; do
+        curl -sS -o /dev/null --fail -u "$uid:$password" -X PROPFIND -H 'Depth: 0' "http://127.0.0.1:8099/remote.php/dav/files/$uid/" \
+            || echo "Could not sign $uid in once; their home is filled at their first sign-in instead." >&2
+    done
+
 # Only the KvK case types. Dossiq also installs its automatic packages and its
 # register's own demo types (municipal procedures, the English demo caseload)
 # on every instance. They do not belong in a KVK stack, so every case type the
