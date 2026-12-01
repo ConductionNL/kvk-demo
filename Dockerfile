@@ -33,7 +33,7 @@ ARG THEMATIQ_VERSION=1.2.55-unstable.20261201071538
 ARG LAUNCHPAD_VERSION=1.1.29-unstable.20261130102838
 # thematiq + launchpad development heads (incl. #2468 band, launchpad #2921/#2927); draft measurement for kvk-LpStart.
 ARG THEMATIQ_REF=dedcae131f912a8e9dcad13a69a58b0a7f792e1d
-ARG LAUNCHPAD_REF=9036a23b547bb2a65f94014ecabcfbb829b6fd3f
+ARG LAUNCHPAD_REF=e7af792dc5f2d06369d2f90b1560a4918165a52b
 
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 COPY --from=node /usr/local/bin/node /usr/local/bin/node

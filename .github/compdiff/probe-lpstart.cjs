@@ -20,15 +20,15 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE)
 			return o
 		})
 		const sheets = [...document.styleSheets].map((s) => s.href || 'inline').filter((h) => /thematiq|launchpad/.test(h))
+		const agendaUl = document.querySelector('.calendar-widget__agenda')
+		const rows = [...document.querySelectorAll('.calendar-widget__agenda-row')].slice(0, 2).map((el) => ({ html: el.outerHTML.slice(0, 600), rect: (({ x, y, width, height }) => [x, y, width, height].map(Math.round))(el.getBoundingClientRect()) }))
 		return {
 			sheets,
-			app: pick('#launchpad-app', ['max-width', 'padding-left']),
-			container: pick('.launchpad-container', ['max-width', 'padding-left', 'padding-right', 'margin-left', 'box-sizing', 'width']),
-			grid: pick('.grid-stack', ['--gs-item-margin-left', '--gs-item-margin-top', 'width']),
-			item: pick('.grid-stack-item-content', ['left', 'top']),
-			header: pick('.cn-header-widget', ['padding-left', 'background-color']),
-			title: pick('.cn-header-widget__title, h1, h2', ['font-size', 'font-family', 'color', 'line-height']),
-			subtitle: pick('.cn-header-widget__subtitle', ['font-size', 'font-weight']),
+			agendaUl: agendaUl ? agendaUl.className : 'none',
+			agendaRows: rows,
+			agendaTime: pick('.calendar-widget__agenda-time', ['width', 'flex', 'font-size']),
+			objectListRow: [...document.querySelectorAll('.cn-object-list-widget tr, [class*=object-list] tr')].slice(0, 2).map((el) => el.outerHTML.slice(0, 500)),
+			attentionRow: [...document.querySelectorAll('[class*=attention] li, [class*=attention] a')].slice(0, 2).map((el) => el.outerHTML.slice(0, 500)),
 		}
 	})
 	console.log(JSON.stringify(out, null, 1))
