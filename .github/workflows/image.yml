@@ -178,10 +178,15 @@ jobs:
               | jq -r --arg lim "$(date -u -d '+7 days' +%F)" '[.results[] | select((.isFinalStatus != true) and (.isDraft != true) and (.statusHiddenInLists != true) and (.deadline != null) and ((.deadline | tostring | .[0:10]) <= $lim))] | sort_by(.deadline) | .[] | "\(.identifier) deadline \(.deadline) status \(.statusName // .status) assignee \(.assignee)"' \
               | sed 's/^/Termijnen in gevaar candidate: /' | tee -a "$GITHUB_STEP_SUMMARY" || echo "Termijnen in gevaar listing failed"
           # Board kvk/LpTeamLead 'Team vandaag' presence (Aanwezig / Thuis / Verlof): what the user_status API returns to Ruud.
-          curl -fs --retry 3 --retry-all-errors --retry-delay 2 -u 'ruud.hofstede:KVK-demo-2026!' -H 'OCS-APIRequest: true' \
-              "http://localhost:8080/ocs/v2.php/apps/user_status/api/v1/statuses?format=json&limit=100" \
-              | jq -r '.ocs.data[] | "Team status: \(.userId) \(.status) icon \(.icon) message \(.message)"' \
+          statuses=$(curl -sS --retry 3 --retry-all-errors --retry-delay 2 -u 'ruud.hofstede:KVK-demo-2026!' -H 'OCS-APIRequest: true' \
+              -w '\nHTTP %{http_code}' "http://localhost:8080/ocs/v2.php/apps/user_status/api/v1/statuses?format=json" || true)
+          echo "Team status raw (as Ruud): $(echo "$statuses" | head -c 1200)"
+          echo "$statuses" | sed '$d' | jq -r '.ocs.data[]? | "Team status: \(.userId) \(.status) icon \(.icon) message \(.message)"' \
               | tee -a "$GITHUB_STEP_SUMMARY" || echo "Team status listing failed"
+          for u in sanne.verhoeven thomas.akkerman; do
+              echo "Team status of $u (as Ruud): $(curl -sS -u 'ruud.hofstede:KVK-demo-2026!' -H 'OCS-APIRequest: true' -w ' HTTP %{http_code}' \
+                  "http://localhost:8080/ocs/v2.php/apps/user_status/api/v1/statuses/$u?format=json" | head -c 600)"
+          done
           docker compose exec -T db psql -U nextcloud -d nextcloud -Atc \
               "select user_id, status, is_user_defined, custom_message, message_id, status_message_timestamp from oc_user_status order by user_id" \
               | sed 's/^/oc_user_status: /' || echo "oc_user_status query failed"
