@@ -271,6 +271,41 @@ if [ -n "$types" ]; then
     occ openregister:objects:purge --force --apply $types
 fi
 
+# Five cases wait on the entrepreneur (board LpTeamLead: "wacht op ondernemer
+# 5, klok staat stil"): the four in Wacht op aanvulling and Kwakkel's dissolution
+# waiting on its accounts. The set makes their statutory terms running, as every
+# new case gets; here each is marked paused from the day its case entered that
+# status. The end date is not moved, so the deadlines stay the board's dates.
+cat > /tmp/pause-terms.php <<'PHP'
+<?php
+$waiting = ['HR-2026-0410', 'HR-2026-0393', 'HR-2026-0392', 'HR-2026-0391', 'HR-2026-0405'];
+$cases = array_merge([], ...array_map(static fn (string $l): array => json_decode($l, true), file($argv[1], FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES)));
+foreach ($cases as $case) {
+    if (in_array((string) ($case['identifier'] ?? ''), $waiting, true) === true) {
+        $since = substr((string) ($case['currentStatusEnteredAt'] ?? ''), 0, 10);
+        echo ($case['id'] ?? $case['@self']['id'] ?? ''), ' ', $case['identifier'], ' ', ($since !== '' ? $since : date('Y-m-d')), "\n";
+    }
+}
+PHP
+# Prints the id of the case's running statutory term, else of any running term.
+cat > /tmp/running-term.php <<'PHP'
+<?php
+$rows = json_decode(stream_get_contents(STDIN), true)['results'] ?? [];
+$running = array_values(array_filter($rows, static fn (array $r): bool => in_array((string) ($r['status'] ?? ''), ['lopend', 'verlengd'], true)));
+usort($running, static fn (array $a, array $b): int => (int) (in_array((string) ($b['kind'] ?? 'statutory'), ['', 'statutory'], true)) <=> (int) (in_array((string) ($a['kind'] ?? 'statutory'), ['', 'statutory'], true)));
+echo $running[0]['id'] ?? $running[0]['@self']['id'] ?? '';
+PHP
+php /tmp/pause-terms.php /tmp/cases.jsonl | while read -r case identifier since; do
+    term=$(api "$base/apps/openregister/api/objects/dossiq/deadlineInstance?case=$case&_limit=50" | php /tmp/running-term.php)
+    if [ -z "$term" ]; then
+        echo "No running term on $identifier; it is not counted as waiting on the entrepreneur." >&2
+        continue
+    fi
+    api -X PATCH "$base/apps/openregister/api/objects/dossiq/deadlineInstance/$term" \
+        -d "{\"status\": \"paused\", \"pauzeStartDatum\": \"$since\"}" >/dev/null \
+        || echo "Could not pause the term of $identifier." >&2
+done
+
 # The intranet news of board LpStart comes with launchpad's kvk-boards seed
 # (launchpad:demo:load above, fixed uuids), so it is not announced here again.
 # Board LpTeamLead shows the team lead two of those items, Handelsregister and
