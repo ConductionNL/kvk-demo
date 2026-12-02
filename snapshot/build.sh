@@ -47,6 +47,9 @@ occ config:app:delete notifications webpush_vapid_privkey
 # OpenRegister's tenant keys, which hold its audit chain key, are encrypted
 # with the instance secret too. Without them OpenRegister starts a new chain.
 occ config:app:delete openregister audit_chain_keyed_from
+# Decidiq's voter token secret is encrypted with the instance secret too; Decidiq
+# makes a new one on first use.
+occ config:app:delete decidiq voter_token_secret
 docker exec "$pg" psql -q -U nextcloud -d nextcloud -c 'DELETE FROM oc_openregister_tenant_keys'
 occ config:system:set dbhost --value=db
 
