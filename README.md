@@ -1,5 +1,8 @@
 # KVK demo
 
+> **Deze repository is vervangen door [ConductionNL/workspace-demo](https://github.com/ConductionNL/workspace-demo).** Daar start je de KVK-demo met `./demo up kvk`, naast de andere voorbeeldorganisaties. Deze repository blijft alleen ter naslag en wordt niet meer bijgewerkt.
+
+
 Een demo-omgeving voor het Handelsregister, in de huisstijl van KVK. Je start hem met één commando op je eigen
 machine. Daarin zit Nextcloud met Dossiq (zaken), Pipelinq (klantcontact), OpenRegister (registers), Launchpad
 (startpagina's) en Thematiq (huisstijl). De zaaktypen voor inschrijven, wijzigen en kwaliteit van het Handelsregister
